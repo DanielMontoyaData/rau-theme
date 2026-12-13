@@ -6,7 +6,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'RAU_THEME_VERSION', '19.68.0' );
+define( 'RAU_THEME_VERSION', '19.68.1' );
 
 require get_template_directory() . '/inc/nav-walker.php';
 require get_template_directory() . '/inc/default-logo.php';
@@ -884,6 +884,19 @@ function rau_find_tool_by_id( $id ) {
  * Open Graph/Twitter. Hay que engancharse aquí también para que cada
  * herramienta tenga su propio título de pestaña, no el genérico de la página.
  */
+/**
+ * Herramientas retiradas ('redirige'): antes la URL respondía 200 y el JavaScript mandaba a
+ * /herramientas/; el sitemap la listaba y su canonical se apuntaba a sí misma. Ahora 301.
+ */
+add_action( 'template_redirect', function() {
+	if ( ! is_page_template( 'page-herramientas.php' ) || ! get_query_var( 'rau_tool' ) ) return;
+	$tool = rau_find_tool_by_id( sanitize_title( get_query_var( 'rau_tool' ) ) );
+	if ( $tool && ! empty( $tool['redirige'] ) ) {
+		wp_safe_redirect( home_url( '/herramientas/' ), 301 );
+		exit;
+	}
+} );
+
 add_filter( 'document_title_parts', function( $parts ) {
 	if ( is_page_template( 'page-herramientas.php' ) && get_query_var( 'rau_tool' ) ) {
 		$tool = rau_find_tool_by_id( sanitize_title( get_query_var( 'rau_tool' ) ) );
@@ -1103,6 +1116,7 @@ add_action( 'init', function() {
 		public function get_url_list( $page_num, $object_subtype = '' ) {
 			$urls = array();
 			foreach ( rau_get_herramientas_tabs() as $t ) {
+				if ( ! empty( $t['redirige'] ) ) continue; // retiradas: su URL responde 301 (rau_tool_redirige)
 				$urls[] = array( 'loc' => home_url( '/herramientas/' . $t['id'] . '/' ) );
 			}
 			$urls[] = array( 'loc' => home_url( '/condiciones/' ) ); // 19.62.0

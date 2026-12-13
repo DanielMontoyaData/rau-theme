@@ -264,6 +264,13 @@ los detecta todos. Ver `bin/README.md`.
 
 ---
 
+## 19.68.1 — Primera revisión semanal automática
+
+- `/herramientas/dashboard/` (herramienta retirada, `'redirige'=>'consola'`) respondía 200, salía en el sitemap
+  y solo redirigía con JavaScript. Ahora responde 301 a `/herramientas/` y no está en el sitemap (62 URLs de herramientas).
+
+---
+
 ## 19.68.0 — Despliegue desde GitHub y tres arreglos de la revisión en vivo de la 19.67.1
 
 - **Despliegue sin subir zips.** El tema escribe `wp-content/mu-plugins/rau-desplegar.php` (fuente:
