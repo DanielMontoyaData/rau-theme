@@ -264,6 +264,15 @@ los detecta todos. Ver `bin/README.md`.
 
 ---
 
+## 19.70.1 — Contraste de /condiciones/ con alertas activas
+
+- En vivo, con alertas en curso, axe encontró más rojo de poco contraste que en la 19.70.0 (chips 3,96:1,
+  etiqueta «HACIA LA TIERRA» blanca sobre rojo 3,89:1). `--al` en tema oscuro pasa de 58% a 66% de
+  luminosidad (4,9:1 sobre tarjeta y chips) y el texto blanco sobre rojo usa `--al-fondo` (46%, 5,1:1).
+- Todos los enlaces dentro del texto de `/condiciones/` van subrayados (fuentes de datos, receptor…), no solo los de tablas.
+
+---
+
 ## 19.70.0 — Revisión de diseño
 
 - Portada: las tarjetas con animación de entrada (repetidores, próximas actividades) arrancaban en
