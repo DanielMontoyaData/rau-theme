@@ -355,6 +355,20 @@ function rauCuandoVisible(id, fn){
 	io.observe(el);
 }
 
+/* 19.73.0: lo personal (bitácora, avisos, notas, progreso) va plegado dentro de «Mi estación» y el mapa
+   en un <details>. Quien necesite mostrar algo de ahí (anotar desde la lista de estaciones, un aviso que
+   aparece, ubicar en el mapa) los abre con estas dos funciones. */
+function rauAbrirMiEstacion(abrir){
+	var p=document.getElementById('mi-estacion-panel'), b=document.getElementById('mi-estacion-abrir');
+	if(!p || !b) return;
+	if(abrir===undefined) abrir=p.classList.contains('hidden');
+	p.classList.toggle('hidden', !abrir);
+	b.setAttribute('aria-expanded', abrir?'true':'false');
+	var f=document.getElementById('mi-estacion-flecha'); if(f) f.textContent = abrir?'▴':'▾';
+	try { localStorage.setItem('rau_mi_estacion_abierta', abrir?'1':'0'); } catch(e){}
+}
+function rauAbrirMapa(){ var d=document.getElementById('consola-mapa-bloque'); if(d && d.tagName==='DETAILS') d.open=true; }
+
 /* Log ADIF compartido (19.49.0). La bitácora rápida de la consola y la herramienta Log ADIF eran
    dos libretas distintas; ahora escriben en la misma (rau_log_adif) y se avisan con el evento
    rau:log, cuyo detalle dice quién escribió para no repintarse a sí misma. */
@@ -525,98 +539,6 @@ function rauFaseLunar(frac){
 	});
 })();
 
-/* ── CONSOLA: SOL EN VIVO (NASA SDO, URL real confirmada) ── */
-(function(){
-	var img=document.getElementById('sol-vivo-img');
-	if(!img) return;
-	var canalActual='hmiif';
-	function actualizarSol(){
-		img.src='https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_'+canalActual.toUpperCase()+'.jpg?t='+Date.now();
-	}
-	document.querySelectorAll('.rau-sol-canal').forEach(function(btn){
-		btn.addEventListener('click', function(){
-			canalActual=btn.dataset.canal;
-			document.querySelectorAll('.rau-sol-canal').forEach(function(b){ b.classList.toggle('is-active', b===btn); b.classList.toggle('text-primary', b===btn); });
-			actualizarSol();
-		});
-	});
-	rauCuandoVisible(img, function(){ actualizarSol(); setInterval(actualizarSol, 15*60*1000); });
-
-	// Óvalo auroral — URL confirmada directamente en la página oficial de NOAA/SWPC
-	var imgAurora=document.getElementById('aurora-img');
-	if(imgAurora){
-		function actualizarAurora(){
-			imgAurora.src='https://services.swpc.noaa.gov/images/animations/ovation/north/latest.jpg?t='+Date.now();
-		}
-		rauCuandoVisible(imgAurora, function(){ actualizarAurora(); setInterval(actualizarAurora, 15*60*1000); });
-	}
-})();
-
-/* ── CONSOLA: FASE LUNAR (misma fórmula ya verificada en la herramienta Fase Lunar) ── */
-(function(){
-	var iconoEl=document.getElementById('consola-luna-icono');
-	if(!iconoEl) return;
-	var SINODICO=29.530588853;
-	var NUEVA_REF=Date.UTC(2000,0,6,18,14);
-
-	function actualizar(){
-		var diasDesde=(Date.now()-NUEVA_REF)/86400000;
-		var fase=(diasDesde % SINODICO + SINODICO) % SINODICO;
-		var frac=fase/SINODICO;
-		var iluminacion=Math.round((1-Math.cos(frac*2*Math.PI))/2*100);
-
-		var _f=rauFaseLunar(frac), nombre=_f.nombre, icono=_f.icono;
-
-		iconoEl.textContent=icono;
-		document.getElementById('consola-luna-nombre').textContent=nombre;
-		document.getElementById('consola-luna-ilum').textContent=iluminacion;
-	}
-	actualizar();
-	setInterval(actualizar, 60*60*1000);
-
-	// Posición en el cielo (Az/El) — usa SunCalc real (Meeus, precisión de USNO/timeanddate.com),
-	// no una fórmula simplificada propia — la posición lunar es demasiado compleja para eso.
-	function obtenerQthLuna(){
-		try {
-			var g=JSON.parse(localStorage.getItem('rau_mi_qth')||'null');
-			if(g && typeof g.lat==='number' && typeof g.lng==='number') return g;
-		} catch(e){}
-		return {lat:6.2442,lng:-75.5812}; // Medellín — mismo fallback exacto que RAU_QTH_MAPA
-	}
-	function cargarSunCalc(cb){
-		if(window.SunCalc){ cb(); return; }
-		// El paquete suncalc dejó de traer "suncalc.js" en su raíz a partir de la v2: ahora publica
-		// ./index.js (módulo ES) y ./suncalc.cjs. La URL que se pedía antes
-		// (…/suncalc@2.0.1/suncalc.js) devuelve 404, se disparaba el manejador de error y por eso
-		// el panel de la Luna mostraba siempre "Posición no disponible".
-		// Se usa el endpoint +esm de jsDelivr, que es el que documenta el propio proyecto.
-		// OJO al actualizar la versión: la v2 devuelve GRADOS con azimut desde el norte, mientras
-		// que la v1 devolvía RADIANES desde el sur. Si algún día se baja a 1.x hay que convertir.
-		import('https://cdn.jsdelivr.net/npm/suncalc@2.0.2/+esm')
-			.then(function(mod){ window.SunCalc=mod.default||mod; cb(); })
-			.catch(function(e){ rauErr(e);
-				var posEl=document.getElementById('consola-luna-posicion');
-				if(posEl) posEl.textContent='Posición no disponible';
-			});
-	}
-	cargarSunCalc(function(){
-		function actualizarPosicion(){
-			var qth=obtenerQthLuna();
-			var pos=SunCalc.getMoonPosition(new Date(), qth.lat, qth.lng);
-			var posEl=document.getElementById('consola-luna-posicion');
-			if(!posEl) return;
-			// v2 entrega grados y azimut horario desde el norte, que es justo lo que se muestra
-			if(pos.altitude<0){
-				posEl.textContent='Bajo el horizonte ahora';
-			} else {
-				posEl.textContent='Posición: az '+Math.round(pos.azimuth)+'° · elev '+Math.round(pos.altitude)+'°';
-			}
-		}
-		actualizarPosicion();
-		setInterval(actualizarPosicion, 5*60*1000);
-	});
-})();
-
 /* ── CONSOLA: PRÓXIMO EVENTO (malla o concurso, el que esté más cerca) ── */
 (function(){
 	var el=document.getElementById('consola-proximo-evento');
@@ -696,48 +618,6 @@ function rauFaseLunar(frac){
 	}
 	actualizar();
 	setInterval(actualizar, 60*60*1000);
-})();
-
-/* ── CONSOLA: TENDENCIA SFI (14 días, reutiliza el historial ya existente) ── */
-(function(){
-	var svgEl=document.getElementById('consola-tendencia-svg');
-	if(!svgEl) return;
-
-	function dibujarTendencia(historial){
-		var fechas=Object.keys(historial).sort().slice(-14);
-		var valores=fechas.map(function(f){ return parseFloat(historial[f].sfi); }).filter(function(v){ return !isNaN(v); });
-		if(valores.length<2){
-			document.getElementById('consola-tendencia-texto').textContent='Sin suficientes datos históricos todavía';
-			return;
-		}
-		var min=Math.min.apply(null,valores), max=Math.max.apply(null,valores);
-		var rango=(max-min)||1;
-		var ancho=280, alto=50, paso=ancho/(valores.length-1);
-		var puntos=valores.map(function(v,i){
-			var x=i*paso;
-			var y=alto-4-((v-min)/rango)*(alto-8);
-			return x.toFixed(1)+','+y.toFixed(1);
-		}).join(' ');
-
-		svgEl.innerHTML=
-			'<defs><linearGradient id="gradTendencia" x1="0" y1="0" x2="0" y2="1">'
-			+'<stop offset="0%" stop-color="#1fd5f9" stop-opacity="0.35"/>'
-			+'<stop offset="100%" stop-color="#1fd5f9" stop-opacity="0"/>'
-			+'</linearGradient></defs>'
-			+'<polygon points="0,'+alto+' '+puntos+' '+ancho+','+alto+'" fill="url(#gradTendencia)"/>'
-			+'<polyline points="'+puntos+'" fill="none" stroke="#1fd5f9" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-		var tendenciaTexto = valores[valores.length-1]>valores[0] ? '📈 subiendo' : (valores[valores.length-1]<valores[0] ? '📉 bajando' : '➡️ estable');
-		document.getElementById('consola-tendencia-texto').textContent='SFI '+valores[0]+' → '+valores[valores.length-1]+' ('+tendenciaTexto+')';
-	}
-
-	fetch('<?php echo esc_js( admin_url('admin-ajax.php') ); ?>?action=rau_solar_history', {cache:'no-store'})
-		.then(function(r){ return r.json(); })
-		.then(function(json){
-			if(json.success) dibujarTendencia(json.data);
-			else document.getElementById('consola-tendencia-texto').textContent='Sin datos disponibles';
-		}).catch(function(e){ rauErr(e);
-			document.getElementById('consola-tendencia-texto').textContent='No se pudo cargar el historial';
-		});
 })();
 
 /* ── CONSOLA: LEADERBOARD DE RACHA (exclusivo de RAU) ── */
@@ -1731,7 +1611,7 @@ function rauFaseLunar(frac){
 		window.rauSeleccionarSatelite=function(valorDropdown){
 			if(selectSat) selectSat.value=valorDropdown;
 			seleccionarSatelite(valorDropdown);
-			var mapaEl=document.getElementById('consola-mapa');
+			rauAbrirMapa(); var mapaEl=document.getElementById('consola-mapa');
 			if(mapaEl) mapaEl.scrollIntoView({ behavior:'smooth', block:'center' });
 		};
 
@@ -7159,13 +7039,14 @@ rauCuandoVisible('consola-wspr-lista', function(){
 				if([].some.call(mo.options, function(o){ return o.value===m; })){ mo.value=m; mo.dataset.auto='0'; }
 			}
 			if(typeof window.rauIrPestana==='function') window.rauIrPestana('operar');
+			rauAbrirMiEstacion(true);
 			var rst=document.getElementById('bitacora-rst'); if(rst) rst.focus({preventScroll:true});
 			var conf=document.getElementById('bitacora-confirmacion');
 			if(conf){ conf.textContent='✏️ '+b.dataset.dx+' listo en la bitácora: completa el RST y registra.'; conf.classList.remove('hidden'); setTimeout(function(){ conf.classList.add('hidden'); }, 4000); }
 		} else if(b.classList.contains('rau-ubicar')){
 			if(typeof window.rauIrAIndicativo==='function'){
 				window.rauIrAIndicativo(b.dataset.dx);
-				var mapa=document.getElementById('consola-mapa-bloque'); if(mapa) mapa.scrollIntoView({behavior:'smooth', block:'center'});
+				rauAbrirMapa(); var mapa=document.getElementById('consola-mapa-bloque'); if(mapa) mapa.scrollIntoView({behavior:'smooth', block:'center'});
 			}
 		}
 	});
@@ -7345,6 +7226,7 @@ rauCuandoVisible('consola-wspr-lista', function(){
 			: '<span class="text-[10px] text-muted-foreground">Nada en vigilancia todavía.</span>';
 	}
 	function pintarHallados(){
+		if(hallados.length) rauAbrirMiEstacion(true); // un aviso no puede quedar escondido
 		document.getElementById('avisos-hallados').innerHTML=hallados.map(function(h){
 			return '<div class="flex items-center justify-between gap-2 rounded-md border border-amber-400/30 bg-amber-400/5 px-2 py-1"><span><span class="font-bold text-amber-400">'+esc(h.titulo)+'</span> <span class="text-muted-foreground">'+esc(h.detalle)+'</span></span>'
 				+(h.khz?'<button type="button" class="rau-escuchar shrink-0 rounded px-1 hover:bg-primary/15" data-khz="'+h.khz+'" aria-label="Escuchar '+esc(h.titulo)+'">🎧</button>':'')+'</div>';
@@ -7555,6 +7437,18 @@ rauCuandoVisible('consola-wspr-lista', function(){
 		abrir(true); card.scrollIntoView({block:'center', behavior:'smooth'});
 	});
 	resumen(); prellenar();
+})();
+
+/* ── 19.73.0: botón «Bitácora, avisos y notas» de Mi estación; recuerda si se dejó abierto ── */
+(function(){
+	var b=document.getElementById('mi-estacion-abrir'); if(!b) return;
+	b.addEventListener('click', function(){ rauAbrirMiEstacion(); });
+	var abierto=false; try { abierto = localStorage.getItem('rau_mi_estacion_abierta')==='1'; } catch(e){}
+	if(abierto) rauAbrirMiEstacion(true);
+	var cuenta=document.getElementById('mi-estacion-cuenta'), hoy=document.getElementById('bitacora-contador-hoy');
+	function contar(){ var n=parseInt(hoy && hoy.textContent, 10); if(cuenta) cuenta.textContent = n>0 ? '· '+n+' hoy' : ''; } // NaN o 0: no se muestra nada
+	if(hoy && window.MutationObserver) new MutationObserver(contar).observe(hoy, {childList:true, characterData:true, subtree:true});
+	contar();
 })();
 
 /* ── «Ver las N herramientas»: abre el catálogo y baja hasta él ── */

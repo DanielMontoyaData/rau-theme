@@ -1090,3 +1090,10 @@ body:has(#rau-tools.rau-vista-herramienta) #rau-intro { display: none; }
 
 /* El botón flotante del asistente (abajo a la derecha) tapaba los créditos al final de la página. */
 .rau-creditos { padding-bottom: 4.5rem; }
+
+/* 19.73.0: en la consola de Herramientas, «Propagación desde Colombia» no se repite dentro del receptor:
+   el resumen está en la columna izquierda y el detalle en /condiciones/. En /herramientas/receptor/ sigue. */
+#consola-receptor-slot #prop-co { display: none; }
+#consola-mapa-bloque > summary { list-style: none; }
+#consola-mapa-bloque > summary::-webkit-details-marker { display: none; }
+#consola-mapa-bloque[open] > summary > span:last-child { transform: rotate(180deg); }

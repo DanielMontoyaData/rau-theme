@@ -190,76 +190,49 @@ $cat_icons = [
 
 			<!-- ══ IZQUIERDA: MIRAR ══ -->
 			<div class="rau-col space-y-4 lg:order-1 lg:col-span-3" data-col="mirar">
-				<div id="consola-oido">
+				<?php // 19.73.0: la propagación estaba en cuatro sitios de esta página (abierta ahora, estado en vivo con
+				      // clima espacial, «Propagación desde Colombia» con su mapa y el semáforo con otro mapa). Queda un
+				      // resumen; el detalle vive en /condiciones/. ?>
+				<div id="consola-propagacion">
 					<div class="mb-2 flex items-center justify-between gap-2">
-						<p class="font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-sky-400">📡 Abierta ahora · medido</p>
-						<a href="<?php echo esc_url( home_url( '/herramientas/aperturas/' ) ); ?>" id="consola-oido-mas" class="font-mono text-[10px] text-muted-foreground hover:text-primary">Por hora ↗</a>
+						<p class="font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-sky-400">📡 Propagación ahora</p>
+						<span id="consola-impacto-radio" class="font-mono text-[10px] text-muted-foreground">Calculando…</span>
 					</div>
-					<div class="rounded-xl border border-sky-400/30 bg-card p-2.5">
-						<p class="mb-1.5 text-[10px] text-muted-foreground">Lo que oye en este momento el receptor del club en <?php echo esc_html( rau_sdr_lugar( true ) ); ?>: señales reales, no una estimación.</p>
-						<div id="consola-oido-bandas" class="space-y-0.5 font-mono text-[11px] text-muted-foreground">Leyendo lo que oye el receptor…</div>
+					<div class="space-y-2.5 rounded-xl border border-sky-400/30 bg-card p-2.5">
+						<div>
+							<p class="mb-1 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Por banda · toca una para ver por qué</p>
+							<div id="consola-estado-bandas" class="mb-1 grid grid-cols-4 gap-1">
+								<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="80m" role="button" tabindex="0" aria-label="Ver por qué la banda 80m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">80m</span><span class="block text-sm">⚪</span></div>
+								<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="40m" role="button" tabindex="0" aria-label="Ver por qué la banda 40m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">40m</span><span class="block text-sm">⚪</span></div>
+								<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="30m" role="button" tabindex="0" aria-label="Ver por qué la banda 30m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">30m</span><span class="block text-sm">⚪</span></div>
+								<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="20m" role="button" tabindex="0" aria-label="Ver por qué la banda 20m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">20m</span><span class="block text-sm">⚪</span></div>
+								<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="17m" role="button" tabindex="0" aria-label="Ver por qué la banda 17m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">17m</span><span class="block text-sm">⚪</span></div>
+								<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="15m" role="button" tabindex="0" aria-label="Ver por qué la banda 15m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">15m</span><span class="block text-sm">⚪</span></div>
+								<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="12m" role="button" tabindex="0" aria-label="Ver por qué la banda 12m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">12m</span><span class="block text-sm">⚪</span></div>
+								<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="10m" role="button" tabindex="0" aria-label="Ver por qué la banda 10m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">10m</span><span class="block text-sm">⚪</span></div>
+							</div>
+							<p id="consola-banda-explicacion" role="status" aria-live="polite" class="mb-2 hidden font-mono text-[10px] text-muted-foreground"></p>
+						</div>
+						<div id="consola-oido" class="border-t border-border/50 pt-2">
+							<div class="mb-1 flex items-center justify-between gap-2">
+								<p class="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Lo que oye el receptor en <?php echo esc_html( rau_sdr_lugar( true ) ); ?></p>
+								<a href="<?php echo esc_url( home_url( '/herramientas/aperturas/' ) ); ?>" id="consola-oido-mas" class="font-mono text-[10px] text-muted-foreground hover:text-primary">Por hora ↗</a>
+							</div>
+							<div id="consola-oido-bandas" class="space-y-0.5 font-mono text-[11px] text-muted-foreground">Leyendo lo que oye el receptor…</div>
 						<p id="consola-oido-hora" class="mt-2 hidden border-t border-border/50 pt-2 text-[10px] text-muted-foreground"></p>
 						<p id="consola-oido-nota" class="mt-1 text-[9px] text-muted-foreground"></p>
-					</div>
-				</div>
-				<div>
-					<p class="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary/70">📊 Estado en vivo</p>
-					<div class="grid grid-cols-5 gap-1 font-mono">
+						</div>
+						<div class="border-t border-border/50 pt-2">
+							<div class="grid grid-cols-5 gap-1 font-mono">
 						<div class="rounded-lg border border-border/70 bg-card px-1 py-1.5 text-center"><span class="block text-[8px] uppercase text-muted-foreground">SFI</span><strong id="consola-sfi" class="block text-sm font-bold text-primary">—</strong></div>
 						<div class="rounded-lg border border-border/70 bg-card px-1 py-1.5 text-center"><span class="block text-[8px] uppercase text-muted-foreground">SSN</span><strong id="consola-ssn" class="block text-sm font-bold text-primary">—</strong></div>
 						<div class="rounded-lg border border-border/70 bg-card px-1 py-1.5 text-center"><span class="block text-[8px] uppercase text-muted-foreground">K</span><strong id="consola-k" class="block text-sm font-bold text-primary">—</strong></div>
 						<div class="rounded-lg border border-border/70 bg-card px-1 py-1.5 text-center"><span class="block text-[8px] uppercase text-muted-foreground">A</span><strong id="consola-aindex" class="block text-sm font-bold text-primary">—</strong></div>
 						<div class="rounded-lg border border-border/70 bg-card px-1 py-1.5 text-center"><span class="block text-[8px] uppercase text-muted-foreground">X</span><strong id="consola-xray" class="block text-sm font-bold text-primary">—</strong></div>
 					</div>
-					<div class="mt-2 flex flex-wrap gap-1">
-						<a href="<?php echo esc_url( home_url( '/herramientas/sfihist/' ) ); ?>" class="rounded border border-border/70 bg-background px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground hover:border-primary/40 hover:text-primary">Historial SFI/K</a>
-						<a href="<?php echo esc_url( home_url( '/herramientas/ciclosolar/' ) ); ?>" class="rounded border border-border/70 bg-background px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground hover:border-primary/40 hover:text-primary">Ciclo Solar</a>
-					</div>
-				</div>
-				<div>
-					<div class="mb-2 flex items-center justify-between">
-						<p class="font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary/70">☀️ Clima espacial</p>
-						<span id="consola-impacto-radio" class="font-mono text-[10px] text-muted-foreground">Calculando…</span>
-					</div>
-					<div class="space-y-2.5">
-						<div class="rounded-xl border border-border/70 border-l-2 border-l-amber-400/60 bg-card p-2.5 shadow-sm">
-							<div class="flex items-center gap-2.5">
-								<img id="sol-vivo-img" src="" alt="Imagen del Sol en vivo (NASA SDO)" class="h-12 w-12 shrink-0 rounded-full border border-border object-cover" loading="lazy">
-								<div class="min-w-0">
-									<p class="font-mono text-[10px] font-semibold uppercase tracking-wide text-foreground/80">Sol en vivo</p>
-									<p class="truncate text-[9px] text-muted-foreground">NASA SDO · cada 15 min</p>
-								</div>
-							</div>
-							<div class="mt-1.5 flex gap-1">
-								<button type="button" data-canal="hmiif" class="rau-sol-canal is-active rounded px-1.5 py-0.5 font-mono text-[9px] uppercase text-muted-foreground hover:text-primary">Visible</button>
-								<button type="button" data-canal="0193" class="rau-sol-canal rounded px-1.5 py-0.5 font-mono text-[9px] uppercase text-muted-foreground hover:text-primary">AIA 193</button>
-								<button type="button" data-canal="0304" class="rau-sol-canal rounded px-1.5 py-0.5 font-mono text-[9px] uppercase text-muted-foreground hover:text-primary">AIA 304</button>
-							</div>
 						</div>
-
-						<div class="flex items-center gap-2.5 rounded-xl border border-border/70 border-l-2 border-l-violet-400/60 bg-card p-2.5 shadow-sm">
-							<img id="aurora-img" src="" alt="Pronóstico de aurora (NOAA OVATION)" class="h-12 w-16 shrink-0 rounded-lg border border-border object-cover" loading="lazy">
-							<div class="min-w-0">
-								<p class="font-mono text-[10px] font-semibold uppercase tracking-wide text-foreground/80">Aurora</p>
-								<p class="text-[9px] leading-tight text-muted-foreground">NOAA OVATION — actividad geomagnética</p>
-							</div>
-						</div>
-
-						<div class="flex items-center gap-2.5 rounded-xl border border-border/70 border-l-2 border-l-slate-400/60 bg-card p-2.5 shadow-sm">
-							<span id="consola-luna-icono" class="shrink-0 text-3xl">🌑</span>
-							<div class="min-w-0">
-								<p class="font-mono text-[10px] font-semibold uppercase tracking-wide text-foreground/80">Luna</p>
-								<p class="truncate font-mono text-xs font-bold text-foreground"><span id="consola-luna-nombre">Calculando…</span> <span class="font-normal text-muted-foreground">· <span id="consola-luna-ilum">—</span>%</span></p>
-								<p class="truncate text-[9px] text-muted-foreground" id="consola-luna-posicion">Calculando…</p>
-								<a href="<?php echo esc_url( home_url( '/herramientas/luna/' ) ); ?>" class="text-[9px] text-primary hover:underline">Ver detalle EME →</a>
-							</div>
-						</div>
-
-						<div class="rounded-xl border border-border/70 border-l-2 border-l-primary/60 bg-card p-2.5 shadow-sm">
-							<p class="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-foreground/80">Tendencia SFI</p>
-							<svg id="consola-tendencia-svg" viewBox="0 0 280 50" class="h-8 w-full"></svg>
-							<p class="mt-0.5 truncate text-[9px] text-muted-foreground" id="consola-tendencia-texto">Cargando…</p>
-						</div>
+						<a href="<?php echo esc_url( home_url( '/condiciones/' ) ); ?>" class="flex items-center justify-between rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 font-mono text-xs font-bold text-primary hover:bg-primary/20">Condiciones completas <span aria-hidden="true">→</span></a>
+						<p class="text-[10px] text-muted-foreground">Clima espacial, sol, luna, pronóstico por región, WSPR y tormentas solares.</p>
 					</div>
 				</div>
 
@@ -350,9 +323,13 @@ $cat_icons = [
 						<button type="button" id="estacion-guardar" class="mt-1.5 w-full rounded-md border border-primary/40 bg-primary/10 py-1 font-mono text-[11px] font-bold text-primary hover:bg-primary/20">Guardar en este navegador</button>
 						<p id="estacion-estado" role="status" aria-live="polite" class="mt-1 font-mono text-[10px] text-muted-foreground"></p>
 					</div>
+					<?php // 19.73.0: lo personal (bitácora, avisos, notas y progreso) va dentro de «Mi estación», plegado. ?>
+					<button type="button" id="mi-estacion-abrir" aria-expanded="false" aria-controls="mi-estacion-panel"
+						class="mt-2 flex w-full items-center justify-between rounded-md border border-border/70 bg-background px-2 py-1.5 font-mono text-[11px] text-muted-foreground hover:border-primary/40 hover:text-primary">
+						<span>📝 Bitácora, avisos y notas <span id="mi-estacion-cuenta" class="text-primary"></span></span><span aria-hidden="true" id="mi-estacion-flecha">▾</span>
+					</button>
 				</div>
-				</div>
-
+				<div id="mi-estacion-panel" class="mt-3 hidden space-y-4">
 				<div>
 				<div class="mb-2 flex items-center justify-between">
 					<p class="font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary/70">📝 Bitácora rápida</p>
@@ -395,21 +372,6 @@ $cat_icons = [
 				</div>
 
 				<div>
-				<p class="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary/70">📻 Frecuencias rápidas <span class="font-normal normal-case tracking-normal text-muted-foreground">· toca para sintonizar</span></p>
-				<div class="rounded-xl border border-border/70 bg-card p-2.5">
-					<div class="space-y-1 font-mono text-[11px]">
-						<div class="flex justify-between"><span class="text-muted-foreground">VHF FM llamada</span><button type="button" class="rau-freq-copiar text-primary hover:underline" data-freq="146.520">146.520</button></div>
-						<?php $rau_rep_principal = rau_get_repetidor_principal(); ?>
-						<div class="flex justify-between"><span class="text-muted-foreground">Repetidora RAU</span><button type="button" class="rau-freq-copiar text-primary hover:underline" data-freq="<?php echo esc_attr( $rau_rep_principal['frequency'] ); ?>"><?php echo esc_html( $rau_rep_principal['frequency'] ); ?></button></div>
-						<div class="flex justify-between"><span class="text-muted-foreground">FT8 20m</span><button type="button" class="rau-freq-copiar text-primary hover:underline" data-freq="14.074">14.074</button></div>
-						<div class="flex justify-between"><span class="text-muted-foreground">FT8 40m</span><button type="button" class="rau-freq-copiar text-primary hover:underline" data-freq="7.074">7.074</button></div>
-						<div class="flex justify-between"><span class="text-muted-foreground">QRP CW 40m</span><button type="button" class="rau-freq-copiar text-primary hover:underline" data-freq="7.030">7.030</button></div>
-					</div>
-				</div>
-				</div>
-
-				<?php $rau_rep_red = rau_get_repetidor_principal(); ?>
-				<div>
 				<p class="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary/70">🗒 Notas rápidas</p>
 				<div class="rounded-xl border border-border/70 bg-card p-2.5">
 					<textarea aria-label="Recordatorios de esta sesión" id="consola-notas" rows="3" placeholder="Recordatorios de esta sesión…" class="w-full resize-none rounded-md border border-input bg-background px-2 py-1.5 font-mono text-[11px] focus:outline-none focus:ring-1 focus:ring-ring"></textarea>
@@ -427,7 +389,24 @@ $cat_icons = [
 						</div>
 					</div>
 				</div>
+				</div>
+				</div>
 
+				<div>
+				<p class="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary/70">📻 Frecuencias rápidas <span class="font-normal normal-case tracking-normal text-muted-foreground">· toca para sintonizar</span></p>
+				<div class="rounded-xl border border-border/70 bg-card p-2.5">
+					<div class="space-y-1 font-mono text-[11px]">
+						<div class="flex justify-between"><span class="text-muted-foreground">VHF FM llamada</span><button type="button" class="rau-freq-copiar text-primary hover:underline" data-freq="146.520">146.520</button></div>
+						<?php $rau_rep_principal = rau_get_repetidor_principal(); ?>
+						<div class="flex justify-between"><span class="text-muted-foreground">Repetidora RAU</span><button type="button" class="rau-freq-copiar text-primary hover:underline" data-freq="<?php echo esc_attr( $rau_rep_principal['frequency'] ); ?>"><?php echo esc_html( $rau_rep_principal['frequency'] ); ?></button></div>
+						<div class="flex justify-between"><span class="text-muted-foreground">FT8 20m</span><button type="button" class="rau-freq-copiar text-primary hover:underline" data-freq="14.074">14.074</button></div>
+						<div class="flex justify-between"><span class="text-muted-foreground">FT8 40m</span><button type="button" class="rau-freq-copiar text-primary hover:underline" data-freq="7.074">7.074</button></div>
+						<div class="flex justify-between"><span class="text-muted-foreground">QRP CW 40m</span><button type="button" class="rau-freq-copiar text-primary hover:underline" data-freq="7.030">7.030</button></div>
+					</div>
+				</div>
+				</div>
+
+				<?php $rau_rep_red = rau_get_repetidor_principal(); ?>
 				<div>
 					<p class="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-amber-400/70">🤝 Comunidad RAU</p>
 					<div class="space-y-2.5">
@@ -478,19 +457,10 @@ $cat_icons = [
 
 			<!-- ══ ABAJO, A TODO EL ANCHO: MAPA Y PROPAGACIÓN (en celular, dentro de «Mirar») ══ -->
 			<div class="rau-col lg:order-4 lg:col-span-12" data-col="mirar">
-				<div id="consola-mapa-bloque">
-					<p class="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary/70">📡 Mapa y propagación</p>
-				<div id="consola-estado-bandas" class="mb-1 grid grid-cols-4 gap-1 sm:grid-cols-8">
-					<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="80m" role="button" tabindex="0" aria-label="Ver por qué la banda 80m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">80m</span><span class="block text-sm">⚪</span></div>
-					<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="40m" role="button" tabindex="0" aria-label="Ver por qué la banda 40m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">40m</span><span class="block text-sm">⚪</span></div>
-					<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="30m" role="button" tabindex="0" aria-label="Ver por qué la banda 30m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">30m</span><span class="block text-sm">⚪</span></div>
-					<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="20m" role="button" tabindex="0" aria-label="Ver por qué la banda 20m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">20m</span><span class="block text-sm">⚪</span></div>
-					<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="17m" role="button" tabindex="0" aria-label="Ver por qué la banda 17m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">17m</span><span class="block text-sm">⚪</span></div>
-					<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="15m" role="button" tabindex="0" aria-label="Ver por qué la banda 15m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">15m</span><span class="block text-sm">⚪</span></div>
-					<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="12m" role="button" tabindex="0" aria-label="Ver por qué la banda 12m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">12m</span><span class="block text-sm">⚪</span></div>
-					<div class="rau-banda-tile cursor-pointer rounded-md border border-border/70 bg-card px-1 py-1 text-center hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring" data-banda="10m" role="button" tabindex="0" aria-label="Ver por qué la banda 10m tiene este estado"><span class="block font-mono text-[9px] text-muted-foreground">10m</span><span class="block text-sm">⚪</span></div>
-				</div>
-				<p id="consola-banda-explicacion" role="status" aria-live="polite" class="mb-2 hidden font-mono text-[10px] text-muted-foreground"></p>
+				<?php // 19.73.0: el mapa (propagación, repetidoras, DX) queda plegado; se abre al tocarlo. ?>
+				<details id="consola-mapa-bloque" class="rounded-xl border border-border/70 bg-card/40">
+					<summary class="flex cursor-pointer items-center justify-between gap-2 px-3 py-2.5 font-mono text-xs font-bold text-primary hover:bg-primary/5"><span>🗺 Mapa: propagación desde tu QTH, repetidoras y DX</span><span class="text-muted-foreground" aria-hidden="true">▾</span></summary>
+					<div class="p-3 pt-1">
 				<div class="mb-2 flex flex-wrap items-center gap-1.5">
 					<span class="font-mono text-[10px] uppercase text-muted-foreground">Modo:</span>
 					<button type="button" class="rau-mapa-modo is-active rounded-md border border-primary/50 bg-primary/15 px-2.5 py-1 font-mono text-[11px] font-bold text-primary" data-modo-mapa="propagacion">🌐 Propagación</button>
@@ -551,7 +521,8 @@ $cat_icons = [
 				</div>
 				<p id="mapa-clima-qth" class="mt-2 font-mono text-[11px] text-muted-foreground">Clima en tu QTH: cargando…</p>
 				<p id="mapa-sol-qth-hoy" class="font-mono text-[11px] text-muted-foreground">☀ Hoy en tu QTH: calculando…</p>
-				</div>
+					</div>
+				</details>
 			</div>
 		</div>
 
