@@ -10,6 +10,7 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 define( 'RAU_USO_OPCION', 'rau_herr_uso' );
+define( 'RAU_USO_MINIMO', 5 ); // aperturas en 3 meses para entrar en «Las más usadas» de /herramientas/
 
 function rau_uso_registrar( $id, $mes = null ) {
 	$valido = false; foreach ( rau_get_herramientas_tabs() as $t ) if ( $t['id'] === $id ) { $valido = true; break; }

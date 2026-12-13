@@ -264,6 +264,17 @@ los detecta todos. Ver `bin/README.md`.
 
 ---
 
+## 19.74.0 — «Las más usadas» en Herramientas y el mapa sin imágenes hasta abrirlo
+
+- Nueva fila «Las más usadas» bajo «Accesos rápidos»: hasta 6 herramientas según el conteo anónimo de
+  los últimos 3 meses (inc/uso-herramientas.php). Quedan fuera las agrupadas, las que ya están en
+  «Accesos rápidos» y las que tienen menos de `RAU_USO_MINIMO` (5) aperturas. Con menos de 3 que cumplan,
+  la fila no aparece.
+- El mapa plegado ya no pide sus imágenes (12 teselas, ≈56 KB en computador) hasta que se abre. Leaflet
+  sigue cargando al inicio porque el bloque de Satélites comparte ese código.
+
+---
+
 ## 19.73.0 — Herramientas: la propagación en un resumen y lo personal dentro de «Mi estación»
 
 - La propagación salía en cuatro sitios de la consola. Queda un bloque, «Propagación ahora», en la

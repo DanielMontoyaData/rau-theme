@@ -1097,7 +1097,13 @@ function rauFaseLunar(frac){
 		if(chkOidoMapa) chkOidoMapa.addEventListener('change', pintarOido);
 		if(window.RauRx && window.RauRx.estado) bandaOido=bandaDeKhz(window.RauRx.estado().khz);
 		pintarOido();
-		L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'&copy; OpenStreetMap' }).addTo(map);
+		// 19.74.0: las imágenes del mapa (≈56 KB en computador) se piden solo cuando se abre el bloque plegado.
+		// Leaflet sí carga desde el inicio: el bloque de Satélites comparte este código.
+		var teselas=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'&copy; OpenStreetMap' });
+		var bloqueMapa=document.getElementById('consola-mapa-bloque');
+		function ponerTeselas(){ if(!map.hasLayer(teselas)){ teselas.addTo(map); map.invalidateSize(); } }
+		if(!bloqueMapa || bloqueMapa.tagName!=='DETAILS' || bloqueMapa.open) ponerTeselas();
+		else bloqueMapa.addEventListener('toggle', function(){ if(bloqueMapa.open) ponerTeselas(); });
 
 		L.circleMarker([RAU_QTH_MAPA.lat, RAU_QTH_MAPA.lng], { radius:7, color:'#fff', weight:2, fillColor:'#1fd5f9', fillOpacity:1 })
 			.addTo(map).bindPopup('<strong>RAU — Medellín</strong><br>Tu QTH');

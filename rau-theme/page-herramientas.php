@@ -92,6 +92,30 @@ $cat_icons = [
 				<button type="button" id="rau-ir-catalogo" class="inline-flex items-center rounded-lg border border-border/70 bg-background px-3 py-1.5 text-sm font-semibold text-muted-foreground hover:border-primary/40 hover:text-primary">📂 Ver las <?php echo (int) $n_visibles; ?> herramientas ↓</button>
 			</div>
 
+			<?php
+			// 19.74.0: las más usadas, del conteo anónimo de inc/uso-herramientas.php (últimos 3 meses). Sin
+			// suficientes datos la fila no aparece: pocas aperturas no dicen cuáles son las más usadas.
+			if ( ! $rau_tool_actual && function_exists( 'rau_uso_resumen' ) ) :
+				$rau_ya_arriba = array( 'receptor', 'aperturas', 'qsl', 'cobertura' ); // ya están en «Accesos rápidos»
+				$rau_por_id = array(); foreach ( $tabs as $t ) $rau_por_id[ $t['id'] ] = $t;
+				$rau_top = array();
+				foreach ( rau_uso_resumen( 3 ) as $uid => $n ) {
+					if ( $n < RAU_USO_MINIMO || ! isset( $rau_por_id[ $uid ] ) || ! empty( $rau_por_id[ $uid ]['oculta'] ) || in_array( $uid, $rau_ya_arriba, true ) ) continue;
+					$rau_top[] = $rau_por_id[ $uid ];
+					if ( count( $rau_top ) === 6 ) break;
+				}
+				if ( count( $rau_top ) >= 3 ) : ?>
+			<p class="rau-solo-consola mb-2 mt-4 font-mono text-xs font-semibold uppercase tracking-wider text-primary">Las más usadas</p>
+			<div class="rau-solo-consola flex flex-wrap gap-2">
+				<?php foreach ( $rau_top as $qt ) : ?>
+				<button type="button" data-tab="<?php echo esc_attr( $qt['id'] ); ?>" data-cat="<?php echo esc_attr( $qt['cat'] ); ?>"
+					class="rau-quick-chip inline-flex items-center rounded-lg border border-border/70 bg-background px-3 py-1.5 text-sm font-semibold text-foreground hover:border-primary/40 hover:text-primary focus:outline-none focus:ring-2 focus:ring-ring">
+					<?php echo esc_html( $qt['label'] ); ?>
+				</button>
+				<?php endforeach; ?>
+			</div>
+			<?php endif; endif; ?>
+
 			<?php // 19.72.0: las categorías, arriba. Antes solo existían dentro del modo «Catálogo», al final de la consola. ?>
 			<?php if ( ! $rau_tool_actual ) : ?>
 			<p class="rau-solo-consola mb-2 mt-4 font-mono text-xs font-semibold uppercase tracking-wider text-primary">Por categoría</p>
