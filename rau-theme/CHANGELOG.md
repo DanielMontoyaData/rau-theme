@@ -264,6 +264,14 @@ los detecta todos. Ver `bin/README.md`.
 
 ---
 
+## 19.74.1 — El conteo de uso ignora a quienes editan el sitio
+
+- `rau/v1/uso` ya no cuenta aperturas de usuarios con `edit_posts`. La revisión semanal automática y las
+  pruebas entran como administrador y abren todas las herramientas, así que sumaban a todas por igual.
+- Fuera del tema: eliminados los plugins inactivos ConveyThis y WordPress Importer.
+
+---
+
 ## 19.74.0 — «Las más usadas» en Herramientas y el mapa sin imágenes hasta abrirlo
 
 - Nueva fila «Las más usadas» bajo «Accesos rápidos»: hasta 6 herramientas según el conteo anónimo de

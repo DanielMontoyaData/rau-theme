@@ -24,6 +24,9 @@ function rau_uso_registrar( $id, $mes = null ) {
 }
 add_action( 'rest_api_init', function() {
 	register_rest_route( 'rau/v1', '/uso', array( 'methods' => 'POST', 'permission_callback' => '__return_true', 'callback' => function( WP_REST_Request $r ) {
+		// 19.74.1: no cuentan quienes editan el sitio. La revisión semanal automática y las pruebas entran
+		// como administrador y abren las 61 herramientas: inflaban todas por igual y «Las más usadas» lo heredaba.
+		if ( current_user_can( 'edit_posts' ) ) return new WP_REST_Response( null, 204 );
 		$id = sanitize_key( (string) ( $r->get_param( 'h' ) ?? '' ) );
 		if ( '' === $id ) { $b = json_decode( $r->get_body(), true ); $id = sanitize_key( (string) ( $b['h'] ?? '' ) ); }
 		$clave = 'rau_uso_' . md5( ( $_SERVER['REMOTE_ADDR'] ?? '' ) . '|' . $id . '|' . wp_salt( 'nonce' ) );
