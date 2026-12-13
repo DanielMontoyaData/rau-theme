@@ -6,7 +6,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'RAU_THEME_VERSION', '19.68.1' );
+define( 'RAU_THEME_VERSION', '19.69.0' );
 
 require get_template_directory() . '/inc/nav-walker.php';
 require get_template_directory() . '/inc/default-logo.php';
@@ -95,6 +95,21 @@ add_action( 'init', function() {
 	}
 	update_option( 'rau_mu_version', RAU_THEME_VERSION, false );
 }, 98 );
+
+/**
+ * Google Analytics (gtag.js de Site Kit) se carga tarde: con la primera interacción
+ * (toque, scroll, tecla) o 3 s después del evento load, lo que ocurra primero. Eran ~200 KB
+ * en cada página, antes de que la persona viera nada. Site Kit no ofrece esta opción.
+ * Nada se pierde: su script en línea (google_gtagjs-js-after) define gtag() y deja config y
+ * page_view en window.dataLayer; gtag.js procesa esa cola al llegar. Solo quedan sin medir
+ * las visitas que se van en menos de ~3 s sin tocar la página.
+ */
+add_filter( 'script_loader_tag', function( $tag, $handle, $src ) {
+	if ( 'google_gtagjs' !== $handle || is_admin() || false === strpos( $tag, ' src=' ) ) return $tag;
+	$tag = preg_replace( '/\s(?:async|defer)(?:=(["\'])[^"\']*\1)?(?=[\s>])/', '', $tag );
+	$tag = preg_replace( '/\ssrc=/', ' data-rau-diferido=', $tag, 1 );
+	return $tag . "<script>(function(){var s=document.getElementById('google_gtagjs-js'),u=s&&s.getAttribute('data-rau-diferido');if(!u)return;var listo=false,ev=['pointerdown','keydown','scroll','touchstart'];function cargar(){if(listo)return;listo=true;ev.forEach(function(e){removeEventListener(e,cargar,{passive:true});});var n=document.createElement('script');n.async=true;n.src=u;document.head.appendChild(n);}ev.forEach(function(e){addEventListener(e,cargar,{passive:true});});if(document.readyState==='complete')setTimeout(cargar,3000);else addEventListener('load',function(){setTimeout(cargar,3000);});})();</script>\n";
+}, 10, 3 );
 
 /**
  * Estilos y tipografías — misma tríada del proyecto original

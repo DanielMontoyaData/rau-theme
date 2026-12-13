@@ -264,6 +264,16 @@ los detecta todos. Ver `bin/README.md`.
 
 ---
 
+## 19.69.0 — Google Analytics se carga tarde
+
+- gtag.js de Site Kit (~200 KB en cada página) ya no se baja al abrir la página: espera la primera
+  interacción (toque, scroll, tecla) o 3 s después de `load`. La cola de `dataLayer` que deja Site Kit
+  (config y page_view) se conserva y se envía al llegar el script. Probado en local con un Site Kit
+  simulado: sin interacción, pedido a load + 3 s; con un clic, en el momento; cola intacta.
+  Solo quedan sin medir las visitas que salen en menos de ~3 s sin tocar la página.
+
+---
+
 ## 19.68.1 — Primera revisión semanal automática
 
 - `/herramientas/dashboard/` (herramienta retirada, `'redirige'=>'consola'`) respondía 200, salía en el sitemap
