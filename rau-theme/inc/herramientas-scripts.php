@@ -2428,7 +2428,7 @@ function rauFaseLunar(frac){
 			// (sin animación, para que no parezca un salto después de cargar).
 			// Antes se apuntaba al tablero de la categoría: 11 herramientas cuyo panel queda más abajo
 			// (doppler, rst, rbn…) abrían visibles pero fuera de la pantalla.
-			var pInicial=panelDe(INITIAL_TOOL)||dashEl;
+			var pInicial=document.getElementById('panel-'+INITIAL_TOOL)||panelDe(INITIAL_TOOL)||dashEl;
 			if(pInicial){
 				pInicial.scrollIntoView({block:'start'});
 				// Las herramientas de arriba terminan de cargar después del salto y empujan el panel
