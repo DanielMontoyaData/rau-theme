@@ -264,6 +264,24 @@ los detecta todos. Ver `bin/README.md`.
 
 ---
 
+## 19.68.0 — Despliegue desde GitHub y tres arreglos de la revisión en vivo de la 19.67.1
+
+- **Despliegue sin subir zips.** El tema escribe `wp-content/mu-plugins/rau-desplegar.php` (fuente:
+  `inc/rau-desplegar-mu.php`). Expone, solo para administradores con `install_themes`:
+  - `GET /wp-json/rau-despliegue/v1/estado` — versión instalada, último commit desplegado, si siguen `readme.html`/`license.txt`.
+  - `POST /wp-json/rau-despliegue/v1/tema?sha=<40 hex>` — baja `codeload.github.com/DanielMontoyaData/rau-theme/zip/<sha>`,
+    instala la carpeta `rau-theme/` con el `Theme_Upgrader` del core, purga LiteSpeed y actualiza el propio mu-plugin.
+  - `POST /wp-json/rau-despliegue/v1/purgar` — purga LiteSpeed.
+  En esas peticiones el tema no se carga: probado con un `functions.php` roto (portada en 500), la ruta
+  instaló otro commit y la portada volvió a 200. Solo acepta un SHA completo, nunca una rama.
+- `readme.html` y `license.txt` (delatan la versión de WordPress) se borran en cada despliegue y tras cada actualización del core.
+- Herramientas: el módulo de propagación escribía en `#prop-sfi` aunque el panel no se imprime; lanzaba un TypeError en cada carga de `/herramientas/`.
+- Herramientas: al entrar por `/herramientas/{id}/` la vista iba al tablero de la categoría, no al panel. 11 de 61
+  herramientas (doppler, rst, rbn, warc…) abrían fuera de la pantalla.
+- `/condiciones/` declaraba como canonical y og:url la portada.
+
+---
+
 ## 19.67.1 — Arreglos de la revisión en vivo de la 19.67.0
 
 - Semáforo: la etiqueta de cada luz («ATENCIÓN», «NORMAL»…) se salía de la tarjeta cuando el título era largo («Campo magnético», «Satélites»); ahora baja de línea.

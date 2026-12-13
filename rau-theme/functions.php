@@ -6,7 +6,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'RAU_THEME_VERSION', '19.67.1' );
+define( 'RAU_THEME_VERSION', '19.68.0' );
 
 require get_template_directory() . '/inc/nav-walker.php';
 require get_template_directory() . '/inc/default-logo.php';
@@ -79,6 +79,22 @@ add_action( 'init', function() {
 	flush_rewrite_rules();
 	update_option( 'rau_rewrite_version', RAU_THEME_VERSION, false );
 }, 99 );
+
+/**
+ * Despliegue sin subir zips: el tema instala su propio mu-plugin (inc/rau-desplegar-mu.php →
+ * wp-content/mu-plugins/rau-desplegar.php), que expone /wp-json/rau-despliegue/v1/tema para que
+ * un administrador instale un commit de GitHub. Se copia una vez por versión del tema.
+ */
+add_action( 'init', function() {
+	if ( get_option( 'rau_mu_version' ) === RAU_THEME_VERSION && file_exists( WPMU_PLUGIN_DIR . '/rau-desplegar.php' ) ) return;
+	$origen  = get_template_directory() . '/inc/rau-desplegar-mu.php';
+	$destino = WPMU_PLUGIN_DIR . '/rau-desplegar.php';
+	if ( ! wp_mkdir_p( WPMU_PLUGIN_DIR ) ) return;
+	if ( ! file_exists( $destino ) || md5_file( $origen ) !== md5_file( $destino ) ) {
+		if ( ! @copy( $origen, $destino ) ) return; // se reintenta en la próxima carga
+	}
+	update_option( 'rau_mu_version', RAU_THEME_VERSION, false );
+}, 98 );
 
 /**
  * Estilos y tipografías — misma tríada del proyecto original
@@ -1106,6 +1122,9 @@ function rau_url_canonica() {
 			return home_url( '/herramientas/' . $id . '/' );
 		}
 	}
+	// /condiciones/ sale de una regla de reescritura propia, no es singular y caía en is_home():
+	// su canonical y og:url apuntaban a la portada.
+	if ( get_query_var( 'rau_condiciones' ) ) return home_url( '/condiciones/' );
 	if ( is_singular() ) return wp_get_canonical_url();
 	// Antes todo lo que no era singular ni archivo de un tipo devolvía la portada: categorías,
 	// etiquetas, autores y las páginas 2, 3… de cualquier listado le decían a Google que eran

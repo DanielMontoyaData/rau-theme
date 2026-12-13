@@ -2426,7 +2426,9 @@ function rauFaseLunar(frac){
 			openTool(INITIAL_TOOL, {skipHash:true, skipScroll:true});
 			// Quien llega a /herramientas/{id}/ viene por esa herramienta: se lleva la vista al panel
 			// (sin animación, para que no parezca un salto después de cargar).
-			var pInicial=dashEl;
+			// Antes se apuntaba al tablero de la categoría: 11 herramientas cuyo panel queda más abajo
+			// (doppler, rst, rbn…) abrían visibles pero fuera de la pantalla.
+			var pInicial=panelDe(INITIAL_TOOL)||dashEl;
 			if(pInicial){
 				pInicial.scrollIntoView({block:'start'});
 				// Las herramientas de arriba terminan de cargar después del salto y empujan el panel
@@ -2698,6 +2700,9 @@ tickClock(); setInterval(tickClock,1000);
 
 /* ── PROPAGACIÓN — via proxy PHP (evita CORS) ── */
 (function(){
+	// El panel solo se imprime si rau_herr_mostrar('prop') lo deja; sin él, escribir en
+	// #prop-sfi lanzaba un TypeError en cada carga de /herramientas/.
+	if(!document.getElementById('prop-sfi')) return;
 	fetch('<?php echo esc_js( admin_url('admin-ajax.php') ); ?>?action=rau_solar', {cache:'no-store'})
 		.then(r=>r.json())
 		.then(json=>{
