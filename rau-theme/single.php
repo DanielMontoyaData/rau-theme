@@ -10,7 +10,7 @@ while ( have_posts() ) : the_post();
 <section class="mx-auto max-w-[96rem] px-4 sm:px-6 py-16">
 	<div class="max-w-3xl">
 		<p class="mb-3 font-mono text-xs uppercase tracking-[0.25em] text-primary"><?php echo esc_html( get_post_type_object( $type )->labels->singular_name ); ?></p>
-		<div class="mb-3 flex flex-wrap items-start justify-between gap-4">
+		<div class="mb-3 flex flex-wrap items-center gap-x-5 gap-y-3">
 			<h1 class="font-display text-3xl font-bold sm:text-4xl"><?php the_title(); ?></h1>
 			<a href="https://wa.me/?text=<?php echo rawurlencode( get_the_title() . ' — ' . get_permalink() ); ?>" target="_blank" rel="noreferrer"
 				class="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-background px-3 py-2 text-xs font-medium hover:bg-accent hover:text-accent-foreground">
@@ -230,22 +230,36 @@ while ( have_posts() ) : the_post();
 			<p class="break-all text-center font-mono text-[10px] text-muted-foreground"><?php echo esc_html( $dip_url ); ?></p>
 		</div>
 	<?php elseif ( 'evento' === $type ) : ?>
-		<div class="mt-8 max-w-md overflow-hidden rounded-2xl border border-border/70 bg-card">
-			<?php
-			$rows = array(
-				'Fecha'      => get_post_meta( get_the_ID(), 'start', true ),
-				'Tipo'       => get_post_meta( get_the_ID(), 'type', true ),
+		<?php
+			// Antes: la fecha salía en ISO (2026-07-07), el tipo como slug («malla») y las filas vacías se
+			// mostraban igual (Ubicación sin nada). Un evento pasado no lo decía.
+			$ev_start = get_post_meta( get_the_ID(), 'start', true );
+			$ev_dt    = $ev_start ? DateTime::createFromFormat( '!Y-m-d', $ev_start, wp_timezone() ) : false;
+			$ev_fecha = '';
+			if ( $ev_dt ) {
+				$ev_fecha = ucfirst( wp_date( 'l j \d\e F \d\e Y', $ev_dt->getTimestamp() ) );
+				if ( 'semanal' === get_post_meta( get_the_ID(), 'recurrencia', true ) ) $ev_fecha = 'Cada semana · próxima: ' . lcfirst( $ev_fecha );
+				elseif ( $ev_start < current_time( 'Y-m-d' ) ) $ev_fecha .= ' (ya pasó)';
+			}
+			$ev_tipos = array( 'malla' => 'Malla', 'rueda' => 'Rueda', 'concurso' => 'Concurso', 'especial' => 'Indicativo especial', 'charla' => 'Charla' );
+			$ev_tipo  = get_post_meta( get_the_ID(), 'type', true );
+			$rows = array_filter( array(
+				'Fecha'      => $ev_fecha,
+				'Tipo'       => isset( $ev_tipos[ $ev_tipo ] ) ? $ev_tipos[ $ev_tipo ] : ucfirst( (string) $ev_tipo ),
 				'Frecuencia' => get_post_meta( get_the_ID(), 'frequency', true ),
 				'Ubicación'  => get_post_meta( get_the_ID(), 'location', true ),
-			);
-			foreach ( $rows as $label => $value ) : ?>
-				<div class="flex justify-between border-b border-border/50 px-5 py-3 text-sm last:border-0">
-					<span class="text-muted-foreground"><?php echo esc_html( $label ); ?></span>
-					<span class="font-mono"><?php echo esc_html( $value ); ?></span>
+			), function( $v ) { return '' !== trim( (string) $v ); } );
+			if ( $rows ) : ?>
+		<div class="mt-8 max-w-md overflow-hidden rounded-2xl border border-border/70 bg-card">
+			<?php foreach ( $rows as $label => $value ) : ?>
+				<div class="flex justify-between gap-4 border-b border-border/50 px-5 py-3 text-sm last:border-0">
+					<span class="shrink-0 text-muted-foreground"><?php echo esc_html( $label ); ?></span>
+					<span class="text-right <?php echo 'Fecha' === $label ? '' : 'font-mono'; ?>"><?php echo esc_html( $value ); ?></span>
 				</div>
 			<?php endforeach; ?>
 		</div>
-		<?php if ( get_post_meta( get_the_ID(), 'start', true ) ) : ?>
+		<?php endif; ?>
+		<?php if ( $ev_start && ( $ev_start >= current_time( 'Y-m-d' ) || 'semanal' === get_post_meta( get_the_ID(), 'recurrencia', true ) ) ) : ?>
 			<a href="<?php echo esc_url( rau_google_calendar_link( get_the_ID() ) ); ?>" target="_blank" rel="noreferrer" class="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-background px-6 text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground">
 				<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3.5 10h17"></path></svg>
 				Añadir a Google Calendar

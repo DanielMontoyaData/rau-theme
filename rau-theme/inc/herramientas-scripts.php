@@ -2430,6 +2430,10 @@ function rauFaseLunar(frac){
 			// (doppler, rst, rbn…) abrían visibles pero fuera de la pantalla.
 			var pInicial=document.getElementById('panel-'+INITIAL_TOOL)||panelDe(INITIAL_TOOL)||dashEl;
 			if(pInicial){
+				// Tras el salto el <h1> (nombre de la herramienta) queda arriba, fuera de la pantalla:
+				// el título interno del panel, oculto para no repetir el h1, vuelve a verse.
+				var h2Ini=pInicial!==dashEl && pInicial.querySelector('h2.sr-only');
+				if(h2Ini){ h2Ini.classList.remove('sr-only'); var anteIni=h2Ini.previousElementSibling; if(anteIni && anteIni.tagName==='P') anteIni.classList.remove('sr-only'); }
 				pInicial.scrollIntoView({block:'start'});
 				// Las herramientas de arriba terminan de cargar después del salto y empujan el panel
 				// hacia abajo: /herramientas/dxcc/ quedaba bajo el borde de la pantalla. Se vuelve a

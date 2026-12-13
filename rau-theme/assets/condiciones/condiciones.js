@@ -136,7 +136,7 @@ function pintarRepetidoras(){
 	if(!mapa) return; capas.repetidoras.clearLayers(); capas.cobertura.clearLayers();
 	(C.repetidoras||[]).forEach(function(r){
 		var nv=estadoSitio(r.n), col=nv>=0?COLOR_NIVEL[nv]:'#16a34a';
-		L.marker([r.lat,r.lon],{icon:L.divIcon({className:'',html:'<div class="cnd-marca" style="width:28px;height:28px;background:'+col+'">'+ic('radio')+'</div>',iconSize:[28,28],iconAnchor:[14,14]})})
+		L.marker([r.lat,r.lon],{title:'Repetidora '+r.n,icon:L.divIcon({className:'',html:'<div class="cnd-marca" style="width:28px;height:28px;background:'+col+'">'+ic('radio')+'</div>',iconSize:[28,28],iconAnchor:[14,14]})})
 			.bindPopup('<b>'+esc(r.n)+'</b><br><span class="cnd-mono">'+esc(r.f)+' '+esc(r.o||'')+(r.t?' · tono '+esc(r.t):'')+'</span><br>'+esc(r.c||'')+(nv>0?'<br><b style="color:'+col+'">'+(nv===2?'En alerta':'En atención')+' por el tiempo</b>':'')+(r.url?'<br><a href="'+esc(r.url)+'">Ver ficha</a>':'')).addTo(capas.repetidoras);
 		var kmc=4.12*(Math.sqrt(r.h||30)+Math.sqrt(1.5)); // horizonte de radio hasta una portátil a 1,5 m
 		L.circle([r.lat,r.lon],{radius:kmc*1000,color:col,weight:1,fillOpacity:.06}).bindTooltip(esc(r.n)+': cobertura estimada ~'+Math.round(kmc)+' km (horizonte de radio, sin relieve)').addTo(capas.cobertura);
@@ -178,7 +178,7 @@ function pintarCapasDatos(){
 			.bindPopup('<b>M'+n(s.mag,1)+'</b> · '+esc(s.lugar)+'<br>'+fhd(s.t*1000)+' ('+zona()+') · profundidad '+n(s.prof)+' km · a '+n(s.km)+' km'+(s.url?'<br><a href="'+esc(s.url)+'" target="_blank" rel="noopener">USGS</a>':'')).addTo(capas.sismos);
 	});
 	capas.iono.clearLayers(); ((datos.iono&&datos.iono.estaciones)||[]).forEach(function(e){
-		L.marker([e.lat,e.lon],{icon:L.divIcon({className:'',html:'<div class="cnd-marca" style="width:44px;height:22px;border-radius:6px;background:#7c3aed">'+(e.mufd!=null?n(e.mufd):'—')+'</div>',iconSize:[44,22],iconAnchor:[22,11]})})
+		L.marker([e.lat,e.lon],{title:'Ionosonda '+e.n,icon:L.divIcon({className:'',html:'<div class="cnd-marca" style="width:44px;height:22px;border-radius:6px;background:#7c3aed">'+(e.mufd!=null?n(e.mufd):'—')+'</div>',iconSize:[44,22],iconAnchor:[22,11]})})
 			.bindPopup('<b>'+esc(e.n)+'</b><br>MUF(3000) '+n(e.mufd,1)+' MHz · foF2 '+n(e.fof2,1)+' MHz<br>hace '+e.hace+' min').addTo(capas.iono);
 	});
 	capas.drap.clearLayers(); (datos.drap_mapa||[]).forEach(function(c){
@@ -321,7 +321,7 @@ function pintarEspacio(){
 		+'<div class="cnd-kpi"><span>Viento solar</span><b>'+n(v.vel)+'</b><small>km/s · '+n(v.dens,1)+' p/cm³</small></div>'
 		+'<div class="cnd-kpi"><span>Bz</span><b style="color:'+(v.bz<=-10?'hsl(var(--al))':v.bz<0?'hsl(var(--at))':'inherit')+'">'+n(v.bz,1)+'</b><small>nT · '+(v.bz==null?'—':v.bz<=-10?'muy al sur':v.bz<0?'al sur':'al norte')+'</small></div></div>';
 	if(es.prob_r!=null) h+='<p class="cnd-chico" style="margin:0">Probabilidad de apagón de radio hoy: menor '+es.prob_r+' % · fuerte '+es.prob_rx+' %.</p>';
-	h+=(e.alertas&&e.alertas.length)?'<ul class="cnd-lista cnd-scroll" style="max-height:10rem">'+e.alertas.map(function(a){ return '<li><span>'+esc(a.es||a.texto)+'</span><span class="der cnd-mut cnd-mini">'+fhd(new Date(a.hora).getTime())+'</span></li>'; }).join('')+'</ul>':'<p class="cnd-chico cnd-mut" style="margin:0">NOAA no ha emitido avisos en las últimas 24 horas.</p>';
+	h+=(e.alertas&&e.alertas.length)?'<ul class="cnd-lista cnd-scroll" tabindex="0" style="max-height:10rem">'+e.alertas.map(function(a){ return '<li><span>'+esc(a.es||a.texto)+'</span><span class="der cnd-mut cnd-mini">'+fhd(new Date(a.hora).getTime())+'</span></li>'; }).join('')+'</ul>':'<p class="cnd-chico cnd-mut" style="margin:0">NOAA no ha emitido avisos en las últimas 24 horas.</p>';
 	cuerpo('cnd-esp',h); edad('cnd-esp','NOAA SWPC');
 }
 function pintarTendencias(){
@@ -432,7 +432,7 @@ function pintarRegistro(){
 	var sp=salidaPuesta(punto.lat,punto.lon,-.833); if(sp) [[sp[0],'Amanecer: línea gris'],[sp[1],'Atardecer: línea gris']].forEach(function(x){ if(x[0]>Date.now()) e.push({t:x[0],n:0,txt:x[1],fut:true}); });
 	var ah=Date.now(), fut=e.filter(function(x){ return x.fut&&x.t>ah; }).sort(function(a,b){ return a.t-b.t; }), pas=e.filter(function(x){ return !(x.fut&&x.t>ah); }).sort(function(a,b){ return b.t-a.t; });
 	var fila=function(x){ return '<li data-n="'+x.n+'"'+(x.fut?' data-fut':'')+'><time>'+(fdia(x.t)==='hoy'?'':'<span class="cnd-mini">'+esc(fdia(x.t))+'</span><br>')+fh(x.t)+'</time><span>'+esc(x.txt)+'</span></li>'; };
-	cuerpo('cnd-reg','<div class="cnd-scroll">'+(fut.length?'<p class="cnd-reg-sec">Próximo</p><ul class="cnd-lista cnd-reg">'+fut.slice(0,6).map(fila).join('')+'</ul>':'')
+	cuerpo('cnd-reg','<div class="cnd-scroll" tabindex="0">'+(fut.length?'<p class="cnd-reg-sec">Próximo</p><ul class="cnd-lista cnd-reg">'+fut.slice(0,6).map(fila).join('')+'</ul>':'')
 		+'<p class="cnd-reg-sec">Últimas 24 horas</p>'+(pas.length?'<ul class="cnd-lista cnd-reg">'+pas.map(fila).join('')+'</ul>':'<p class="cnd-vacio" style="padding:.2rem 0">Sin eventos.</p>')+'</div>');
 	edad('cnd-reg','24 h · '+zona());
 }
@@ -462,7 +462,7 @@ function pintarSolar(){
 			+(p.razon_g?'<p class="cnd-mini cnd-mut" style="margin:0">NOAA (en inglés): «'+esc(p.razon_g)+'»</p>':'');
 	}
 	var cm=(so.cmes||[]).slice().sort(function(a,b){ return (b.tierra&&b.llegada?1:0)-(a.tierra&&a.llegada?1:0)||b.t-a.t; });
-	c2+='<div class="cnd-graf-tit"><span>Eyecciones de masa coronal · 10 días (NASA DONKI)</span></div>'+(cm.length?'<ul class="cnd-lista cnd-cme cnd-scroll" style="max-height:15rem">'+cm.map(function(c){ return '<li><span>'+(c.tierra?'<b class="t" style="background:hsl(var(--al));color:#fff">HACIA LA TIERRA</b> ':'')+'<b class="cnd-mono">'+(c.vel?n(c.vel)+' km/s':'velocidad sin medir')+'</b> <span class="cnd-mini cnd-mut">· '+fhd(c.t*1000)+(c.tipo?' · tipo '+esc(c.tipo):'')+'</span>'
+	c2+='<div class="cnd-graf-tit"><span>Eyecciones de masa coronal · 10 días (NASA DONKI)</span></div>'+(cm.length?'<ul class="cnd-lista cnd-cme cnd-scroll" tabindex="0" style="max-height:15rem">'+cm.map(function(c){ return '<li><span>'+(c.tierra?'<b class="t" style="background:hsl(var(--al));color:#fff">HACIA LA TIERRA</b> ':'')+'<b class="cnd-mono">'+(c.vel?n(c.vel)+' km/s':'velocidad sin medir')+'</b> <span class="cnd-mini cnd-mut">· '+fhd(c.t*1000)+(c.tipo?' · tipo '+esc(c.tipo):'')+'</span>'
 		+(c.tierra&&c.llegada?'<br><span class="cnd-chico" style="color:hsl(var(--al))">Llegada estimada: '+fhd(c.llegada*1000)+' ('+zona()+')'+(c.kp?' · Kp esperado '+esc(c.kp):'')+'</span>':'')+'</span><span class="der">'+(c.url?'<a class="cnd-mini" href="'+esc(c.url)+'" target="_blank" rel="noopener">detalle</a>':'')+'</span></li>'; }).join('')+'</ul>':'<p class="cnd-vacio">Sin eyecciones registradas en los últimos 10 días (o NASA no respondió).</p>')
 		+'<p class="cnd-mini cnd-mut" style="margin:0">Una eyección (CME) tarda de 1 a 4 días en llegar. Si llega con el campo hacia el sur (Bz negativo), provoca tormenta geomagnética: HF inestable y bandas altas cerradas.</p>';
 	var c3='<div class="cnd-graf-tit"><span>Protones ≥10 MeV · 24 h</span><span>S1 = 10 pfu</span></div><div id="cnd-g-pr"></div><div class="cnd-graf-tit"><span>Índice Dst · 3 días</span><span>negativo = tormenta</span></div><div id="cnd-g-dst"></div>'
@@ -605,11 +605,11 @@ function pintarCapaWspr(){
 function cargarPota(){ fetch(C.api+'/pota').then(function(r){ return r.json(); }).then(function(p){ potaDat=Array.isArray(p)?p:[]; pintarPota(); if(mapa&&mapa.hasLayer(capas.pota)) pintarCapaPota(); }).catch(function(){ cuerpo('cnd-pota','<p class="cnd-vacio">POTA no respondió.</p>'); }); }
 function pintarPota(){
 	if(!potaDat) return; var l=potaDat.map(function(x){ x.km=km2([punto.lat,punto.lon],[x.lat,x.lon]); return x; }).sort(function(a,b){ return a.km-b.km; });
-	cuerpo('cnd-pota',l.length?'<ul class="cnd-lista cnd-scroll">'+l.slice(0,12).map(function(x){ return '<li><span><b class="cnd-mono">'+esc(x.act)+'</b> <span class="cnd-mini cnd-mut">'+esc(x.ref)+' · '+esc(x.parque)+'</span><br><span class="cnd-mini cnd-mut">'+esc(x.lugar)+' · a '+n(x.km)+' km</span></span><span class="der cnd-mono">'+esc(x.f)+'<br><span class="cnd-mini">'+esc(x.modo)+'</span></span></li>'; }).join('')+'</ul><p class="cnd-mini" style="margin:0"><a href="https://pota.app/#/" target="_blank" rel="noopener">Todas en POTA →</a></p>':'<p class="cnd-vacio">Nadie está activando un parque en este momento.</p>');
+	cuerpo('cnd-pota',l.length?'<ul class="cnd-lista cnd-scroll" tabindex="0">'+l.slice(0,12).map(function(x){ return '<li><span><b class="cnd-mono">'+esc(x.act)+'</b> <span class="cnd-mini cnd-mut">'+esc(x.ref)+' · '+esc(x.parque)+'</span><br><span class="cnd-mini cnd-mut">'+esc(x.lugar)+' · a '+n(x.km)+' km</span></span><span class="der cnd-mono">'+esc(x.f)+'<br><span class="cnd-mini">'+esc(x.modo)+'</span></span></li>'; }).join('')+'</ul><p class="cnd-mini" style="margin:0"><a href="https://pota.app/#/" target="_blank" rel="noopener">Todas en POTA →</a></p>':'<p class="cnd-vacio">Nadie está activando un parque en este momento.</p>');
 	edad('cnd-pota','pota.app · en vivo');
 }
 function km2(a,b){ var R0=Math.PI/180, x=Math.sin((b[0]-a[0])*R0/2), y=Math.sin((b[1]-a[1])*R0/2); return Math.round(12742*Math.asin(Math.sqrt(x*x+Math.cos(a[0]*R0)*Math.cos(b[0]*R0)*y*y))); }
-function pintarCapaPota(){ if(!mapa||!potaDat) return; capas.pota.clearLayers(); potaDat.forEach(function(x){ L.marker([x.lat,x.lon],{icon:L.divIcon({className:'',html:'<div class="cnd-marca" style="width:22px;height:22px;background:#15803d">'+ic('arbol')+'</div>',iconSize:[22,22],iconAnchor:[11,11]})}).bindPopup('<b>'+esc(x.act)+'</b> · '+esc(x.f)+' kHz '+esc(x.modo)+'<br>'+esc(x.ref)+' · '+esc(x.parque)).addTo(capas.pota); }); }
+function pintarCapaPota(){ if(!mapa||!potaDat) return; capas.pota.clearLayers(); potaDat.forEach(function(x){ L.marker([x.lat,x.lon],{title:'POTA '+x.act,icon:L.divIcon({className:'',html:'<div class="cnd-marca" style="width:22px;height:22px;background:#15803d">'+ic('arbol')+'</div>',iconSize:[22,22],iconAnchor:[11,11]})}).bindPopup('<b>'+esc(x.act)+'</b> · '+esc(x.f)+' kHz '+esc(x.modo)+'<br>'+esc(x.ref)+' · '+esc(x.parque)).addTo(capas.pota); }); }
 /* Satélites en vivo y balizas NCDXF */
 function satsEnVivo(){
 	clearInterval(satTimer); if(!mapa) return;
@@ -654,7 +654,7 @@ function cargarSemana(){ fetch(C.api+'/semana?lat='+punto.lat.toFixed(1)+'&lon='
 var archDia=null;
 function cargarArchivo(dia){ fetch(C.api+'/archivo'+(dia?'?dia='+dia:'')).then(function(r){ return r.json(); }).then(function(a){ archDia=a.dia;
 	var sel='<label class="cnd-chico">Día: <select id="cnd-arch-dia" aria-label="Día del archivo">'+(a.dias||[]).map(function(d){ return '<option value="'+d.dia+'"'+(d.dia===a.dia?' selected':'')+'>'+d.dia+' · Kp '+(d.kp!=null?n(d.kp,1):'—')+(d.fl?' · '+esc(d.fl):'')+' ('+d.n+')</option>'; }).join('')+'</select></label>';
-	cuerpo('cnd-archivo',((a.dias||[]).length?sel:'')+((a.eventos||[]).length?'<ul class="cnd-lista cnd-reg cnd-scroll">'+a.eventos.map(function(x){ return '<li data-n="'+x.n+'"><time>'+fh(x.t*1000)+'</time><span>'+esc(x.x)+'</span></li>'; }).join('')+'</ul>':'<p class="cnd-vacio">Sin eventos para ese día.</p>'));
+	cuerpo('cnd-archivo',((a.dias||[]).length?sel:'')+((a.eventos||[]).length?'<ul class="cnd-lista cnd-reg cnd-scroll" tabindex="0">'+a.eventos.map(function(x){ return '<li data-n="'+x.n+'"><time>'+fh(x.t*1000)+'</time><span>'+esc(x.x)+'</span></li>'; }).join('')+'</ul>':'<p class="cnd-vacio">Sin eventos para ese día.</p>'));
 	var s2=$('cnd-arch-dia'); if(s2) s2.addEventListener('change',function(){ cargarArchivo(this.value); });
 	edad('cnd-archivo','90 días'); }).catch(function(){}); }
 /* Tarjeta para WhatsApp */

@@ -188,6 +188,7 @@ document.addEventListener('DOMContentLoaded', function () {
 /* ── Animación de entrada al hacer scroll (cualquier elemento con .rau-animar) ── */
 (function () {
 	if (!('IntersectionObserver' in window)) return;
+	window.rauAnimarListo = true; // ver rau_animar_head(): sin esta marca, el contenido no se oculta
 	var obs = new IntersectionObserver(function (entries) {
 		entries.forEach(function (entry) {
 			if (entry.isIntersecting) {

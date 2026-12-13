@@ -3,7 +3,7 @@ Theme Name: RAU Radioaficionados Unidos
 Theme URI: https://hk4rau.com
 Author: RAU
 Description: Tema de WordPress construido a partir del diseño real de la aplicacion RAU (React + Tailwind). Usa el CSS compilado original del proyecto para una fidelidad visual exacta: fondo oscuro, cian como color principal, carmesi solo para la red de emergencia.
-Version: 19.69.0
+Version: 19.70.0
 Requires at least: 6.0
 Requires PHP: 7.4
 License: GNU General Public License v3 or later
@@ -581,15 +581,18 @@ html.rau-splash-active body {
 }
 .gap-y-3{row-gap:.75rem}
 
-/* ── Animación de entrada al hacer scroll (respeta accesibilidad) ── */
-.rau-animar {
+/* ── Animación de entrada al hacer scroll (respeta accesibilidad) ──
+   Solo se oculta con .rau-js en <html>, que pone rau_animar_head() si hay IntersectionObserver y
+   quita si main.js no llegó a correr. Antes .rau-animar arrancaba en opacity:0 sin condición: sin
+   IntersectionObserver o con main.js caído, los repetidores y actividades de la portada no se veían. */
+.rau-js .rau-animar {
 	opacity: 0;
 	transform: translateY(16px);
 	transition: opacity .5s ease, transform .5s ease;
 }
-.rau-animar.rau-visible { opacity: 1; transform: translateY(0); }
+.rau-js .rau-animar.rau-visible { opacity: 1; transform: translateY(0); }
 @media (prefers-reduced-motion: reduce) {
-	.rau-animar { transition: none; opacity: 1; transform: none; }
+	.rau-js .rau-animar { transition: none; opacity: 1; transform: none; }
 }
 
 /* Clases agregadas manualmente — Modo Emergencia + footer/alertas */
@@ -1084,3 +1087,6 @@ body:has(#rau-tools.rau-vista-herramienta) #rau-intro { display: none; }
 
 /* 19.62.0: mosaicos de OpenStreetMap en el tema oscuro (CARTO pide clave ahora) */
 .rau-tiles-oscuras{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55)}
+
+/* El botón flotante del asistente (abajo a la derecha) tapaba los créditos al final de la página. */
+.rau-creditos { padding-bottom: 4.5rem; }

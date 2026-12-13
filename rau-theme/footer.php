@@ -70,7 +70,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 		</div>
 		<?php endif; ?>
 
-		<p class="mt-4 text-center font-mono text-[11px] text-muted-foreground sm:text-right">Sitio desarrollado por HK4SSI &amp; HJ4ENV</p>
+		<p class="rau-creditos mt-4 text-center font-mono text-[11px] text-muted-foreground sm:text-right">Sitio desarrollado por HK4SSI &amp; HJ4ENV</p>
 	</section>
 </footer>
 

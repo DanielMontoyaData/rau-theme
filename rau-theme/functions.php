@@ -6,7 +6,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'RAU_THEME_VERSION', '19.69.0' );
+define( 'RAU_THEME_VERSION', '19.70.0' );
 
 require get_template_directory() . '/inc/nav-walker.php';
 require get_template_directory() . '/inc/default-logo.php';
@@ -110,6 +110,14 @@ add_filter( 'script_loader_tag', function( $tag, $handle, $src ) {
 	$tag = preg_replace( '/\ssrc=/', ' data-rau-diferido=', $tag, 1 );
 	return $tag . "<script>(function(){var s=document.getElementById('google_gtagjs-js'),u=s&&s.getAttribute('data-rau-diferido');if(!u)return;var listo=false,ev=['pointerdown','keydown','scroll','touchstart'];function cargar(){if(listo)return;listo=true;ev.forEach(function(e){removeEventListener(e,cargar,{passive:true});});var n=document.createElement('script');n.async=true;n.src=u;document.head.appendChild(n);}ev.forEach(function(e){addEventListener(e,cargar,{passive:true});});if(document.readyState==='complete')setTimeout(cargar,3000);else addEventListener('load',function(){setTimeout(cargar,3000);});})();</script>\n";
 }, 10, 3 );
+
+/**
+ * .rau-js habilita la animación de entrada (style.css). Va en <head> para que no haya parpadeo, y se
+ * retira si 2 s después de load main.js no marcó window.rauAnimarListo (archivo caído o bloqueado).
+ */
+add_action( 'wp_head', function() {
+	echo "<script>if('IntersectionObserver' in window){document.documentElement.classList.add('rau-js');addEventListener('load',function(){setTimeout(function(){if(!window.rauAnimarListo)document.documentElement.classList.remove('rau-js');},2000);});}</script>\n";
+}, 1 );
 
 /**
  * Estilos y tipografías — misma tríada del proyecto original

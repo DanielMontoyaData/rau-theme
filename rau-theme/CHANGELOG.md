@@ -264,6 +264,25 @@ los detecta todos. Ver `bin/README.md`.
 
 ---
 
+## 19.70.0 — Revisión de diseño
+
+- Portada: las tarjetas con animación de entrada (repetidores, próximas actividades) arrancaban en
+  `opacity:0` sin condición. Sin `IntersectionObserver` o con `main.js` caído no se veían nunca. Ahora solo
+  se ocultan con `.rau-js` en `<html>`, que se pone en `<head>` y se retira si `main.js` no corrió. Probado
+  en local en los tres casos (normal, sin IntersectionObserver, main.js bloqueado).
+- Herramientas: al entrar por `/herramientas/{id}/` la vista salta al panel y el `<h1>` queda fuera de la
+  pantalla; el título del panel (oculto para no repetir el h1) vuelve a verse en ese salto.
+- Eventos: la fecha sale legible («Martes 7 de julio de 2026») en vez de ISO; «(ya pasó)» en eventos
+  pasados y «Cada semana · próxima: …» en los semanales; el tipo con nombre («Malla», no «malla»); las
+  filas vacías ya no se muestran, y el botón de Google Calendar no aparece en eventos pasados.
+- Fichas (eventos, recursos, secciones): el botón «Compartir» queda junto al título, no flotando a media pantalla.
+- `/condiciones/` (axe): texto rojo de alertas con contraste 4,3:1 → 5:1; enlaces en tablas y listas
+  subrayados (solo el color los distinguía, 1,6:1); marcadores del mapa con nombre; listas con scroll
+  alcanzables con el teclado.
+- Pie de página: el botón flotante del asistente tapaba los créditos.
+
+---
+
 ## 19.69.0 — Google Analytics se carga tarde
 
 - gtag.js de Site Kit (~200 KB en cada página) ya no se baja al abrir la página: espera la primera

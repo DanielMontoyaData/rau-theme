@@ -147,7 +147,7 @@
 /* Registro */
 .cnd-reg li{display:grid;grid-template-columns:3.4rem 1fr;gap:.5rem;align-items:start}
 .cnd-reg time{font:600 .75rem var(--mono);color:hsl(var(--muted-foreground));padding-top:.1rem}
-.cnd-reg li[data-n="2"] span{color:hsl(var(--al))}.cnd-reg li[data-n="1"] span{color:hsl(var(--at))}
+.cnd-reg li[data-n="2"] span{color:hsl(350 85% 64%)}[data-theme="light"] .cnd-reg li[data-n="2"] span{color:hsl(var(--al))}/* --al da 4,3:1 sobre la tarjeta oscura; 64% llega a 5:1 */.cnd-reg li[data-n="1"] span{color:hsl(var(--at))}
 .cnd-reg li[data-fut] time{color:hsl(var(--primary))}
 /* Satélites y cielo */
 .cnd-polar{width:100%;max-width:14rem;margin:0 auto;display:block}
@@ -393,3 +393,6 @@ button.cnd-estado svg{vertical-align:-3px;margin-right:.35rem}
 .cnd-luz-cab{flex-wrap:wrap;row-gap:.3rem;min-width:0}
 .cnd-luz-cab>span:first-child{min-width:0}
 .cnd-palabra{white-space:nowrap}
+
+/* Enlaces dentro de tablas y listas: solo el color los distinguía del texto (1,6:1). */
+.cnd-tabla td a,.cnd-lista a{text-decoration:underline;text-underline-offset:2px}
