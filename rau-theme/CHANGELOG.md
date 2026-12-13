@@ -264,6 +264,22 @@ los detecta todos. Ver `bin/README.md`.
 
 ---
 
+## 19.73.0 — Herramientas: la propagación en un resumen y lo personal dentro de «Mi estación»
+
+- La propagación salía en cuatro sitios de la consola. Queda un bloque, «Propagación ahora», en la
+  columna izquierda: semáforo de las 8 bandas, lo que oye el receptor, SFI/SSN/K/A/X y un botón a
+  /condiciones/. Salen Sol, Aurora, Luna y Tendencia SFI (están en /condiciones/) con su JS.
+  «Propagación desde Colombia» deja de mostrarse dentro del receptor de la consola; sigue en
+  /herramientas/receptor/.
+- «Mi estación» deja a la vista el resumen y «Configurar»; bitácora, avisos, notas y progreso van
+  plegados bajo «Bitácora, avisos y notas». Recuerda si se dejó abierto y se abre solo al anotar una
+  estación desde la lista o cuando aparece un aviso (`rauAbrirMiEstacion`).
+- El mapa (propagación, repetidoras, DX) va en un `<details>` plegado; lo que lleva al mapa lo abre
+  antes (`rauAbrirMapa`).
+- Altura medida en local: computador 3.229 → 2.131 px; celular, Mirar 1.799 → 840 y Operar 1.205 → 819.
+
+---
+
 ## 19.72.0 — Herramientas: menos bloques vacíos y categorías arriba
 
 - Las 7 categorías (con su número de herramientas) aparecen bajo el buscador, en «Por categoría». Antes
