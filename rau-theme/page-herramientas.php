@@ -28,6 +28,16 @@ foreach ( $orden_categorias as $cat ) {
 foreach ( $tabs_by_cat_sin_orden as $cat => $lista ) {
 	if ( ! isset( $tabs_by_cat[ $cat ] ) ) $tabs_by_cat[ $cat ] = $lista;
 }
+// Iconos de categoría: los usan la fila de categorías de arriba y el catálogo de abajo.
+$cat_icons = [
+	'Operar'      => '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+	'Calcular'    => '<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="12" x2="8" y2="12"/><line x1="12" y1="12" x2="12" y2="12"/><line x1="16" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="12" y1="16" x2="12" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/>',
+	'Localizar'   => '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>',
+	'Explorar'    => '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 010 8.49M7.76 16.24a6 6 0 010-8.49M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/>',
+	'Escuchar'    => '<path d="M3 14a9 9 0 0118 0"/><path d="M3 14h3v7H3z"/><path d="M18 14h3v7h-3z"/>',
+	'Aprender'    => '<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/>',
+	'Emergencias' => '<path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+];
 ?>
 <section class="mx-auto max-w-[96rem] px-4 sm:px-6 py-16">
 	<?php
@@ -81,6 +91,20 @@ foreach ( $tabs_by_cat_sin_orden as $cat => $lista ) {
 				<?php endforeach; ?>
 				<button type="button" id="rau-ir-catalogo" class="inline-flex items-center rounded-lg border border-border/70 bg-background px-3 py-1.5 text-sm font-semibold text-muted-foreground hover:border-primary/40 hover:text-primary">📂 Ver las <?php echo (int) $n_visibles; ?> herramientas ↓</button>
 			</div>
+
+			<?php // 19.72.0: las categorías, arriba. Antes solo existían dentro del modo «Catálogo», al final de la consola. ?>
+			<?php if ( ! $rau_tool_actual ) : ?>
+			<p class="rau-solo-consola mb-2 mt-4 font-mono text-xs font-semibold uppercase tracking-wider text-primary">Por categoría</p>
+			<div class="rau-solo-consola flex flex-wrap gap-2">
+				<?php foreach ( $tabs_by_cat as $cat_name => $cat_tabs ) : ?>
+				<button type="button" data-cat="<?php echo esc_attr( $cat_name ); ?>"
+					class="rau-cat-chip inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-background px-3 py-1.5 text-sm font-semibold text-foreground hover:border-primary/40 hover:text-primary focus:outline-none focus:ring-2 focus:ring-ring">
+					<svg class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><?php echo $cat_icons[ $cat_name ] ?? '<circle cx="12" cy="12" r="9"/>'; ?></svg>
+					<?php echo esc_html( $cat_name ); ?> <span class="font-mono text-xs text-muted-foreground"><?php echo count( $cat_tabs ); ?></span>
+				</button>
+				<?php endforeach; ?>
+			</div>
+			<?php endif; ?>
 
 			<!-- FAVORITOS (poblado por JS desde localStorage, sin cuenta) -->
 			<div id="rau-favoritos" class="rau-solo-consola mt-5 hidden border-t border-border/50 pt-4">
@@ -394,7 +418,8 @@ foreach ( $tabs_by_cat_sin_orden as $cat => $lista ) {
 				</div>
 
 
-				<div>
+				<?php // 19.72.0: Mi progreso, la racha y DMR empiezan ocultos y el JS los muestra solo si tienen algo. ?>
+				<div id="consola-progreso-bloque" class="hidden">
 					<p class="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary/70">🏆 Mi Progreso</p>
 					<div class="rounded-xl border border-border/70 bg-card p-2.5">
 						<div id="consola-dxcc-was" class="space-y-2">
@@ -427,7 +452,7 @@ foreach ( $tabs_by_cat_sin_orden as $cat => $lista ) {
 							<a href="<?php echo esc_url( home_url( '/herramientas/concursos/' ) ); ?>" class="mt-1 block text-[9px] text-primary hover:underline">Ver calendario completo →</a>
 						</div>
 
-						<div class="rounded-xl border border-amber-400/30 border-l-2 border-l-amber-400 bg-amber-400/5 p-2.5 shadow-sm">
+						<div id="consola-racha-bloque" class="hidden rounded-xl border border-amber-400/30 border-l-2 border-l-amber-400 bg-amber-400/5 p-2.5 shadow-sm">
 							<p class="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-amber-400">🔥 Racha</p>
 							<div id="consola-racha-lista" class="space-y-0.5">
 								<p class="text-[10px] text-muted-foreground">Cargando…</p>
@@ -436,7 +461,7 @@ foreach ( $tabs_by_cat_sin_orden as $cat => $lista ) {
 					</div>
 				</div>
 
-				<div>
+				<div id="consola-bm-bloque" class="hidden">
 					<p class="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary/70">📻 DMR Colombia en vivo (BrandMeister)</p>
 					<div class="rounded-xl border border-border/70 bg-card p-2.5">
 						<div id="consola-bm-lastheard" class="space-y-1 font-mono text-[10px] text-muted-foreground">Conectando…</div>
@@ -447,13 +472,6 @@ foreach ( $tabs_by_cat_sin_orden as $cat => $lista ) {
 					<p class="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary/70">📡 WSPR desde Colombia (últimos 30 min)</p>
 					<div class="rounded-xl border border-border/70 bg-card p-2.5">
 						<div id="consola-wspr-lista" class="space-y-1 font-mono text-[10px] text-muted-foreground">Cargando…</div>
-					</div>
-				</div>
-
-				<div>
-					<p class="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary/70">🌐 D-STAR: últimas estaciones oídas (mundo)</p>
-					<div class="rounded-xl border border-border/70 bg-card p-2.5">
-						<div id="consola-dstar-lista" class="space-y-1 font-mono text-[10px] text-muted-foreground">Cargando…</div>
 					</div>
 				</div>
 			</div>
@@ -742,17 +760,6 @@ foreach ( $tabs_by_cat_sin_orden as $cat => $lista ) {
 	</div>
 	<?php endif; // consola ?>
 
-		<?php
-		$cat_icons = [
-			'Operar'      => '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
-			'Calcular'    => '<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="12" x2="8" y2="12"/><line x1="12" y1="12" x2="12" y2="12"/><line x1="16" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="12" y1="16" x2="12" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/>',
-			'Localizar'   => '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>',
-			'Explorar'    => '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 010 8.49M7.76 16.24a6 6 0 010-8.49M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/>',
-			'Escuchar'    => '<path d="M3 14a9 9 0 0118 0"/><path d="M3 14h3v7H3z"/><path d="M18 14h3v7h-3z"/>',
-			'Aprender'    => '<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/>',
-			'Emergencias' => '<path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
-		];
-		?>
 
 
 	<!-- ACCESO SECUNDARIO: EL CATÁLOGO POR CATEGORÍA — controlado por el mismo selector de modo -->

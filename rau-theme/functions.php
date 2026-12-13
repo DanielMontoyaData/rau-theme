@@ -6,7 +6,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'RAU_THEME_VERSION', '19.71.0' );
+define( 'RAU_THEME_VERSION', '19.72.0' );
 
 require get_template_directory() . '/inc/nav-walker.php';
 require get_template_directory() . '/inc/default-logo.php';
@@ -2493,72 +2493,6 @@ function rau_hamsat_activaciones_proxy() {
 	// para estos satélites específicos — no es necesariamente un fallo del parser.
 	set_transient( $clave_cache, $encontrados, 2 * HOUR_IN_SECONDS );
 	wp_send_json_success( $encontrados );
-}
-
-/**
- * D-STAR Last Heard (dstarusers.org) — tabla HTML simple: Indicativo | Hora | Nodo | Ubicación.
- * Actividad global reciente, no filtrada a Colombia — revisé 307 indicativos de una muestra real
- * y ninguno era colombiano, así que filtrar habría dejado el widget vacío casi siempre.
- */
-function rau_parsear_dstar_lastheard( $html ) {
-	if ( ! $html ) return array();
-	libxml_use_internal_errors( true );
-	$dom = new DOMDocument();
-	$dom->loadHTML( '<?xml encoding="UTF-8">' . $html );
-	libxml_clear_errors();
-	$xpath = new DOMXPath( $dom );
-	$filas = $xpath->query( '//tr' );
-
-	$resultados = array();
-	foreach ( $filas as $fila ) {
-		$celdas = $xpath->query( './td', $fila );
-		if ( $celdas->length < 4 ) continue;
-		$indicativo = trim( $celdas->item( 0 )->textContent );
-		$hora       = trim( $celdas->item( 1 )->textContent );
-		$nodo       = trim( $celdas->item( 2 )->textContent );
-		$ubicacion  = trim( $celdas->item( 3 )->textContent );
-		// Validar que la primera celda realmente parezca un indicativo (letras/números, longitud razonable)
-		// Exige al menos un dígito — todo indicativo real lo tiene (formato UIT), pero encabezados
-		// de tabla como "Callsign" son solo letras y se colaban antes por casualidad de longitud.
-		if ( ! preg_match( '/^(?=.*\d)[A-Z0-9]{3,10}(\s[A-Z])?$/i', $indicativo ) ) continue;
-		$resultados[] = array( 'indicativo' => $indicativo, 'hora' => $hora, 'nodo' => $nodo, 'ubicacion' => $ubicacion );
-	}
-	return $resultados;
-}
-
-add_action( 'wp_ajax_rau_dstar_lastheard',        'rau_dstar_lastheard_proxy' );
-add_action( 'wp_ajax_nopriv_rau_dstar_lastheard', 'rau_dstar_lastheard_proxy' );
-function rau_dstar_lastheard_proxy() {
-	$clave_cache = 'rau_dstar_lastheard_' . RAU_THEME_VERSION;
-	$cached = get_transient( $clave_cache );
-	if ( false !== $cached ) { wp_send_json_success( $cached ); return; }
-
-	$response = rau_remote_get( 'https://dstarusers.org/lastheard.php', array(
-		'timeout' => 10,
-		'headers' => array( 'User-Agent' => 'Mozilla/5.0 (compatible; HK4RAU/1.0)' ),
-	) );
-	if ( is_wp_error( $response ) ) {
-		wp_send_json_error( 'No se pudo contactar a dstarusers.org.' );
-		return;
-	}
-	$codigo_http = wp_remote_retrieve_response_code( $response );
-	if ( 200 !== (int) $codigo_http ) {
-		wp_send_json_error( 'dstarusers.org respondió con un error (HTTP ' . $codigo_http . ').' );
-		return;
-	}
-
-	$resultados = rau_parsear_dstar_lastheard( wp_remote_retrieve_body( $response ) );
-
-	// Salvaguarda: si dstarusers.org cambia su marcado, esto dará muy pocos resultados —
-	// mejor fallar honestamente que mostrar datos parciales o rotos.
-	if ( count( $resultados ) < 10 ) {
-		wp_send_json_error( 'No se pudo interpretar la página de dstarusers.org (puede haber cambiado su formato).' );
-		return;
-	}
-
-	$top10 = array_slice( $resultados, 0, 8 );
-	set_transient( $clave_cache, $top10, HOUR_IN_SECONDS );
-	wp_send_json_success( $top10 );
 }
 
 /* =========================================================================

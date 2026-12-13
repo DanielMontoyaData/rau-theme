@@ -264,6 +264,20 @@ los detecta todos. Ver `bin/README.md`.
 
 ---
 
+## 19.72.0 — Herramientas: menos bloques vacíos y categorías arriba
+
+- Las 7 categorías (con su número de herramientas) aparecen bajo el buscador, en «Por categoría». Antes
+  solo estaban en el modo «Catálogo», al final de la consola. Un clic abre el catálogo, baja a esa
+  categoría, la resalta un momento y deja el foco en su primera herramienta.
+- «Mi Progreso», la «Racha» y «DMR Colombia en vivo» empiezan ocultos y aparecen solo si tienen algo:
+  progreso guardado, alguien con racha activa, o la primera estación oída en el TG 732. DMR se conecta
+  cuando se acerca el bloque de WSPR, porque un bloque oculto nunca entra en pantalla.
+- Fuera el bloque «D-STAR: últimas estaciones oídas (mundo)»: era actividad de todo el mundo, sin una
+  sola estación colombiana en la muestra revisada. Se quitan también su JS y su proxy
+  (`rau_dstar_lastheard`), que nada más usaba.
+
+---
+
 ## 19.71.0 — Novedades al día y cargo de la Junta editable por la API
 
 - Novedades: lo último era de agosto. Se agregan ocho entradas de octubre a diciembre sacadas de este

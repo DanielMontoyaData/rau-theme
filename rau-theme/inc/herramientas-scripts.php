@@ -748,19 +748,16 @@ function rauFaseLunar(frac){
 	fetch('<?php echo esc_js( admin_url('admin-ajax.php') ); ?>?action=rau_racha_top', {cache:'no-store'})
 		.then(function(r){ return r.json(); })
 		.then(function(json){
-			if(!json.success || !json.data.length){
-				lista.innerHTML='<p class="text-[11px] text-muted-foreground">Nadie tiene racha activa todavía — sé el primero.</p>';
-				return;
-			}
+			// 19.72.0: sin rachas activas el recuadro no se muestra (un «nadie todavía» no le sirve a nadie).
+			if(!json.success || !json.data || !json.data.length) return;
+			var bloque=document.getElementById('consola-racha-bloque'); if(bloque) bloque.classList.remove('hidden');
 			lista.innerHTML=json.data.map(function(r, i){
 				return '<div class="flex items-center justify-between font-mono text-xs">'
 					+'<span><span class="text-muted-foreground">'+(i+1)+'.</span> <strong class="text-foreground">'+r.indicativo+'</strong></span>'
 					+'<span class="text-amber-400">🔥 '+r.racha+'</span>'
 					+'</div>';
 			}).join('');
-		}).catch(function(e){ rauErr(e);
-			lista.innerHTML='<p class="text-[11px] text-muted-foreground">No se pudo cargar.</p>';
-		});
+		}).catch(function(e){ rauErr(e); });
 })();
 
 /* ── CONSOLA: FRANJA DE INSTRUMENTOS (siempre activa, independiente del modo) ── */
@@ -6918,25 +6915,6 @@ document.querySelectorAll('.cw-sub-tab').forEach(function(btn){
 	contar(); document.addEventListener('rau:log', contar);
 })();
 
-/* ── CONSOLA: D-STAR LAST HEARD — dstarusers.org, actividad global (no filtrada a Colombia, ver justificación en functions.php) ── */
-rauCuandoVisible('consola-dstar-lista', function(){
-	var el=document.getElementById('consola-dstar-lista');
-	if(!el) return;
-	fetch('<?php echo esc_js( admin_url('admin-ajax.php') ); ?>?action=rau_dstar_lastheard', {cache:'no-store'})
-		.then(function(r){ return r.json(); })
-		.then(function(json){
-			if(!json.success || !json.data || !json.data.length){
-				el.innerHTML='No disponible ahora mismo — <a href="https://dstarusers.org/lastheard.php" target="_blank" rel="noopener" class="text-primary hover:underline">ver en dstarusers.org ↗</a>';
-				return;
-			}
-			el.innerHTML=json.data.map(function(r){
-				return '<div class="flex justify-between gap-2"><span class="text-foreground">'+r.indicativo+'</span><span class="text-muted-foreground truncate">'+r.nodo+'</span></div>';
-			}).join('');
-		}).catch(function(e){ rauErr(e);
-			el.innerHTML='No disponible ahora mismo — <a href="https://dstarusers.org/lastheard.php" target="_blank" rel="noopener" class="text-primary hover:underline">ver en dstarusers.org ↗</a>';
-		});
-});
-
 /* ── CONSOLA: WSPR DESDE COLOMBIA — wspr.live, base de datos pública real, sin autenticación (documentado en https://wspr.live/) ──
  * No pude confirmar la conectividad de este servicio desde el entorno de desarrollo (toda petición, incluso
  * la más simple posible, devolvió 400) — puede ser una particularidad de la herramienta de pruebas, no
@@ -6983,7 +6961,10 @@ rauCuandoVisible('consola-wspr-lista', function(){
 	var socket=null;
 	var seConectoAlgunaVez=false;
 
+	// 19.72.0: el bloque empieza oculto y aparece con la primera estación oída en el TG.
+	var bloque=document.getElementById('consola-bm-bloque');
 	function renderizar(){
+		if(eventos.length>0 && bloque) bloque.classList.remove('hidden');
 		if(eventos.length===0){
 			el.innerHTML = seConectoAlgunaVez
 				? 'Conectado — esperando actividad en TG '+TG_COLOMBIA+'…'
@@ -7006,7 +6987,8 @@ rauCuandoVisible('consola-wspr-lista', function(){
 		document.head.appendChild(script);
 	}
 
-	rauCuandoVisible(el, function(){ cargarSocketIO(function(){
+	// Con el bloque oculto el observador nunca lo vería: se conecta cuando se acerca el de WSPR, que va justo debajo.
+	rauCuandoVisible(document.getElementById('consola-wspr-lista')||el, function(){ cargarSocketIO(function(){
 		try {
 			socket=io('https://api.brandmeister.network', { path:'/lh/socket.io', transports:['websocket'], reconnectionAttempts:3 });
 		} catch(e){
@@ -7058,10 +7040,9 @@ rauCuandoVisible('consola-wspr-lista', function(){
 	var wTrab=parseInt(datos.wasTrab)||0, wConf=parseInt(datos.wasConf)||0; /* 0 legítimo: nada guardado */
 	var urlDxcc='<?php echo esc_url( home_url( "/herramientas/dxcc/" ) ); ?>';
 
-	if(dTrab===0 && dConf===0 && wTrab===0 && wConf===0){
-		el.innerHTML='<p class="font-mono text-[10px] text-muted-foreground">Aún no has registrado tu progreso. <a href="'+urlDxcc+'" class="text-primary hover:underline">Empezar →</a></p>';
-		return;
-	}
+	// 19.72.0: sin nada guardado, el bloque sigue oculto.
+	if(dTrab===0 && dConf===0 && wTrab===0 && wConf===0) return;
+	var bloque=document.getElementById('consola-progreso-bloque'); if(bloque) bloque.classList.remove('hidden');
 
 	function fila(etiqueta, trab, conf, total){
 		var pct=Math.round((conf/total)*100);
@@ -7583,6 +7564,19 @@ rauCuandoVisible('consola-wspr-lista', function(){
 		var cat=document.querySelector('.consola-modo-btn[data-modo="catalogo"]'); if(cat) cat.click();
 		var ex=document.querySelector('.consola-modos'); if(ex) ex.scrollIntoView({block:'start', behavior:'smooth'});
 	});
+})();
+
+/* ── 19.72.0: fila «Por categoría» de arriba: abre el catálogo y baja hasta esa categoría ── */
+(function(){
+	var chips=document.querySelectorAll('.rau-cat-chip'); if(!chips.length) return;
+	chips.forEach(function(b){ b.addEventListener('click', function(){
+		var cat=document.querySelector('.consola-modo-btn[data-modo="catalogo"]'); if(cat) cat.click();
+		var card=document.querySelector('.rau-cat-card[data-cat="'+b.dataset.cat+'"]'); if(!card) return;
+		card.scrollIntoView({block:'start', behavior:'smooth'});
+		card.classList.add('ring-2','ring-primary');
+		setTimeout(function(){ card.classList.remove('ring-2','ring-primary'); }, 1600);
+		var primera=card.querySelector('.rau-tool-pill'); if(primera) primera.focus({preventScroll:true});
+	}); });
 })();
 
 /* ── CENTRO DE MANDO: PESTAÑAS EN CELULAR Y ESTADO DEL RECEPTOR EN LA FRANJA SUPERIOR ── */
