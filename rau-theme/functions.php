@@ -6,7 +6,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'RAU_THEME_VERSION', '19.70.1' );
+define( 'RAU_THEME_VERSION', '19.71.0' );
 
 require get_template_directory() . '/inc/nav-walker.php';
 require get_template_directory() . '/inc/default-logo.php';
@@ -455,6 +455,11 @@ function rau_register_cpts() {
 	// recurrencia: '' (una sola vez) o 'semanal' — ver rau_avanzar_eventos_semanales().
 	foreach ( array( 'start', 'type', 'frequency', 'location', 'recurrencia' ) as $campo ) {
 		register_post_meta( 'evento', $campo, array( 'type' => 'string', 'single' => true, 'show_in_rest' => true, 'sanitize_callback' => 'sanitize_text_field' ) );
+	}
+	// Cargo e indicativo de la Junta: ya se publican en /junta-directiva/. En la API solo se pueden
+	// editar con permiso de edición (auth por defecto de register_post_meta); así se corrigen sin wp-admin.
+	foreach ( array( 'role', 'callsign' ) as $campo ) {
+		register_post_meta( 'directivo', $campo, array( 'type' => 'string', 'single' => true, 'show_in_rest' => true, 'sanitize_callback' => 'sanitize_text_field' ) );
 	}
 
 	// Eventos (colección "events"): start, type, frequency, location

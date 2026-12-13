@@ -264,6 +264,19 @@ los detecta todos. Ver `bin/README.md`.
 
 ---
 
+## 19.71.0 — Novedades al día y cargo de la Junta editable por la API
+
+- Novedades: lo último era de agosto. Se agregan ocho entradas de octubre a diciembre sacadas de este
+  historial (receptor dentro del sitio, Centro de Mando de Emergencias, decodificadores y avisos del
+  receptor, Herramientas, portada, Condiciones, eventos y carga). La de agosto sobre el Dashboard aclara
+  que después quedó dentro de Herramientas.
+- `role` y `callsign` de `directivo` registrados en la API (lectura pública, como ya se ven en la página;
+  escritura solo con permiso de edición) para corregir «Coordinador Tecnico» sin wp-admin.
+- Fuera del tema: tildes corregidas en 16 títulos y textos (Misión y Visión, Guía para la Licencia, Cómo
+  Asociarse, Normativa Vigente, recursos técnicos, diplomas y estatutos). Los nombres de personas no se tocaron.
+
+---
+
 ## 19.70.1 — Contraste de /condiciones/ con alertas activas
 
 - En vivo, con alertas en curso, axe encontró más rojo de poco contraste que en la 19.70.0 (chips 3,96:1,
