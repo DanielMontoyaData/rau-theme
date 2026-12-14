@@ -427,6 +427,77 @@ function rauFaseLunar(frac){
 	return {nombre:'Menguante', icono:'🌘'};
 }
 
+/* Cuadrícula Maidenhead, distancia y rumbo: compartidas por Maidenhead, Azimuth, Cobertura de Repetidor,
+   Predicción de Pasadas y la consola. 19.76.0: estaban dentro de la función que envuelve desde la consola
+   hasta CW, y Azimuth, Cobertura y Pasadas (fuera de ella) fallaban con «rauGridACoords is not defined».
+   Van aquí, en el nivel superior, para que todas las vean. */
+function latLngToMH(lat,lng,prec){
+	prec=prec||6;
+	lng+=180; lat+=90;
+	let grid='';
+	grid+=String.fromCharCode(65+Math.floor(lng/20));
+	grid+=String.fromCharCode(65+Math.floor(lat/10));
+	grid+=String(Math.floor((lng%20)/2));
+	grid+=String(Math.floor(lat%10));
+	if(prec>=6){
+		// Se multiplica por 12 y 24 en vez de dividir por 0.0833333 y 0.0416667. Esas constantes
+		// son 1/12 y 1/24 truncadas, y al dividir dan un pelo MENOS: con una coordenada que cae
+		// justo en el límite de un subcuadro (lat%1 = 0.5, por ejemplo) el cálculo daba 11.99999
+		// en vez de 12 y devolvía la letra anterior. Multiplicar es exacto.
+		grid+=String.fromCharCode(97+Math.floor((lng%2)*12));
+		grid+=String.fromCharCode(97+Math.floor((lat%1)*24));
+	}
+	return grid.toUpperCase();
+}
+/* Grid square → coordenadas del CENTRO de la cuadrícula.
+   Función única y compartida: antes había cuatro copias de este cálculo (Maidenhead, Azimuth,
+   Cobertura de Repetidor y Predicción de Pasadas) y las cuatro estaban mal, de dos formas distintas.
+   Tres de ellas sumaban el desplazamiento al centro del cuadro de 2°×1° (+1 / +0.5) y ENCIMA le
+   sumaban el del subcuadro, quedando hasta 1° de longitud y 0.5° de latitud corridas — unos 120 km
+   en la latitud de Medellín, más que el alcance típico de un repetidor de 2m. La cuarta (mhToLatLng)
+   además dividía el ancho del subcuadro entre 12 sin razón, encogiéndolo 12 veces.
+   Comprobado: FJ26ff → 6.2292 N, 75.5417 W (centro real de la cuadrícula de Medellín). */
+/* Distancia de círculo máximo y rumbo inicial entre dos puntos (Haversine + rumbo directo).
+   Función única y compartida: este mismo bloque estaba copiado cinco veces a lo largo del archivo
+   (mapa de la consola, modo "En el campo", Localizador DX, Azimuth y Cobertura de Repetidor).
+   Las cinco copias eran correctas, pero es exactamente la duplicación que dejó pasar el error de
+   los grid squares — con una sola versión, verificarla una vez alcanza para todas. */
+function rauDistanciaRumbo(lat1,lng1,lat2,lng2){
+	var R=6371; // radio medio terrestre, km
+	var la1=lat1*Math.PI/180, la2=lat2*Math.PI/180;
+	var dLat=(lat2-lat1)*Math.PI/180, dLng=(lng2-lng1)*Math.PI/180;
+	var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(la1)*Math.cos(la2)*Math.sin(dLng/2)*Math.sin(dLng/2);
+	var dist=R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+	var y=Math.sin(dLng)*Math.cos(la2);
+	var x=Math.cos(la1)*Math.sin(la2)-Math.sin(la1)*Math.cos(la2)*Math.cos(dLng);
+	var az=(Math.atan2(y,x)*180/Math.PI+360)%360;
+	return {dist:dist, az:az};
+}
+function rauGridACoords(g){
+	g=(g||'').toUpperCase().trim();
+	if(g.length<4) return null;
+	var campoLng=g.charCodeAt(0)-65, campoLat=g.charCodeAt(1)-65;
+	var cuadLng=parseInt(g[2],10), cuadLat=parseInt(g[3],10);
+	if(isNaN(cuadLng)||isNaN(cuadLat)) return null;
+	var lng=-180+campoLng*20+cuadLng*2;
+	var lat=-90+campoLat*10+cuadLat*1;
+	if(g.length>=6){
+		// Subcuadro: 24 divisiones, así que mide 2/24° en longitud y 1/24° en latitud
+		var subLng=g.charCodeAt(4)-65, subLat=g.charCodeAt(5)-65;
+		lng+=subLng*(2/24)+(1/24);
+		lat+=subLat*(1/24)+(0.5/24);
+	} else {
+		// Sin subcuadro, el centro del cuadro de 2°×1°
+		lng+=1; lat+=0.5;
+	}
+	return {lat:lat, lng:lng};
+}
+function mhToLatLng(grid){
+	var c=rauGridACoords(grid);
+	if(!c) return null;
+	return {lat:c.lat.toFixed(4), lng:c.lng.toFixed(4)};
+}
+
 (function(){
 
 /* ── CONSOLA: SELECTOR DE MODO (reemplaza contenido, no apila — incluye el catálogo como una opción más) ── */
@@ -2197,7 +2268,7 @@ function rauFaseLunar(frac){
 	/* Qué hace cada herramienta, en una línea: la primera frase de la explicación de su propio panel.
 	   Se muestra en los resultados y al pasar sobre el catálogo, y también cuenta para la búsqueda
 	   («impedancia» encuentra la carta de Smith aunque la palabra no esté en el nombre). */
-	var DESC_FIJA = {"ahora": "Junta propagación, línea gris y actividad en una sola respuesta: qué trabajar ya.", "utc": "La hora UTC y la local, para registrar contactos y entrar a tiempo a una malla.", "prop": "Índices solares, bandas abiertas y alertas de banda, con su historial.", "grayline": "Dónde amanece y anochece ahora: la franja que favorece el DX en bandas bajas.", "luna": "Fase y posición de la Luna para rebote lunar (EME).", "calc": "Largo de antenas (dipolo, vertical, Yagi, loop), cable coaxial, potencia y dB.", "rfconv": "Convierte entre dBm, vatios, voltios y unidades S.", "colores": "Valor de una resistencia por sus bandas de color, y al revés.", "roe": "Cuéntale cómo se comporta tu ROE y te dice la causa probable.", "bateria": "Cuántas horas te dura la batería en una activación según cuánto transmites.", "angulo": "Hacia qué ángulo sale tu señal según la altura de la antena: NVIS o DX.", "maidenhead": "Tu cuadrícula (locator), y distancia y rumbo hacia otra estación.", "terreno": "Perfil del terreno entre dos puntos para saber si hay línea de vista.", "cobertura": "Desde dónde se alcanza una repetidora, sobre el mapa.", "satpass": "Cuándo pasan los satélites de aficionado, sus frecuencias y el Doppler.", "coords": "Convierte coordenadas entre grados, minutos, segundos y cuadrícula.", "prefijos": "De qué país es un indicativo por su prefijo.", "ics213": "Redacta y comparte un mensaje formal ICS-213 para tráfico de emergencia.", "frecemerg": "Frecuencias de emergencia y de las redes nacionales e internacionales.", "emergencia": "Frecuencias designadas para tráfico de emergencia y socorro.", "ctcss": "Tonos CTCSS y códigos DCS para abrir repetidoras.", "codigosq": "Código Q, escala RST y alfabeto fonético.", "glosario": "Términos de radioafición explicados en español.", "cw": "Aprende y practica telegrafía: copia, velocidad y abreviaturas.", "modos": "Cómo suenan y para qué sirven FT8, JS8, RTTY, PSK31 y otros modos.", "qsl": "Diseña tu tarjeta QSL digital y descárgala para enviarla.", "certificado": "Certificado descargable por participar en un simulacro, malla o Field Day de RAU.", "log": "Anota tus contactos de una sesión y expórtalos en ADIF para WSJT-X, Log4OM o QRZ.", "pota": "Activadores POTA de Colombia en este momento.", "dx": "Estaciones reportadas ahora en el cluster DX, con país y distancia, para oírlas o anotarlas.", "concursos": "Los concursos internacionales más importantes y cuándo caen este año.", "cabrillo": "Revisa tu log Cabrillo antes de enviarlo a un concurso.", "radiales": "Cuántos radiales poner bajo una vertical y de qué largo.", "split": "Ayuda para trabajar a una estación DX que escucha en otra frecuencia.", "qsorate": "Cuántos contactos por hora llevas durante un concurso.", "dxcc": "Qué países (DXCC) y estados (WAS) llevas confirmados.", "aprs": "Abre el mapa de aprs.fi centrado en Medellín (sitio externo).", "smith": "Ubica tu impedancia en la carta de Smith y calcula la ROE.", "tarjeta": "Una hoja para imprimir con frecuencias, alfabeto fonético y código Q.", "receptor": "Escucha el receptor del club y decodifica FT8, CW, JS8, RTTY y más.", "aperturas": "Qué tan seguido el receptor del club oye cada región, por banda y hora.", "radiofaros": "Qué radiofaro internacional transmite ahora en cada banda, para probar propagación.", "brandmeister": "Quién sale al aire ahora en DMR BrandMeister: el TG 732 de Colombia u otro que elijas.", "planbandas": "Plan de bandas de Colombia: segmentos, modos y bandas WARC.", "examen": "Practica con preguntas tipo examen para la licencia colombiana.", "licencia": "Guarda la fecha de vencimiento de tu licencia y descarga un recordatorio.", "diplomas": "Verifica la autenticidad de un diploma emitido por RAU.", "meshcore": "Mensajes de texto por radio LoRa sin internet: mapa de la red en Colombia y cómo empezar."};
+	var DESC_FIJA = {"ahora": "Junta propagación, línea gris y actividad en una sola respuesta: qué trabajar ya.", "utc": "La hora UTC y la local, para registrar contactos y entrar a tiempo a una malla.", "prop": "Índices solares, bandas abiertas y alertas de banda, con su historial.", "grayline": "Dónde amanece y anochece ahora: la franja que favorece el DX en bandas bajas.", "luna": "Fase y posición de la Luna para rebote lunar (EME).", "calc": "Largo de antenas (dipolo, vertical, Yagi, loop), cable coaxial, potencia y dB.", "rfconv": "Convierte entre dBm, vatios, voltios y unidades S.", "colores": "Valor de una resistencia por sus bandas de color, y al revés.", "roe": "Cuéntale cómo se comporta tu ROE y te dice la causa probable.", "bateria": "Cuántas horas te dura la batería en una activación según cuánto transmites.", "angulo": "Hacia qué ángulo sale tu señal según la altura de la antena: NVIS o DX.", "maidenhead": "Tu cuadrícula (locator), y distancia y rumbo hacia otra estación.", "terreno": "Perfil del terreno entre dos puntos para saber si hay línea de vista.", "cobertura": "Si alcanzas una repetidora o un nodo MeshCore: horizonte de radio y zona de Fresnel en 2 m, 70 cm y 915 MHz.", "satpass": "Cuándo pasan los satélites de aficionado, sus frecuencias y el Doppler.", "coords": "Convierte coordenadas entre grados, minutos, segundos y cuadrícula.", "prefijos": "De qué país es un indicativo por su prefijo.", "ics213": "Redacta y comparte un mensaje formal ICS-213 para tráfico de emergencia.", "frecemerg": "Frecuencias de emergencia y de las redes nacionales e internacionales.", "emergencia": "Frecuencias designadas para tráfico de emergencia y socorro.", "ctcss": "Tonos CTCSS y códigos DCS para abrir repetidoras.", "codigosq": "Código Q, escala RST y alfabeto fonético.", "glosario": "Términos de radioafición explicados en español.", "cw": "Aprende y practica telegrafía: copia, velocidad y abreviaturas.", "modos": "Cómo suenan y para qué sirven FT8, JS8, RTTY, PSK31 y otros modos.", "qsl": "Diseña tu tarjeta QSL digital y descárgala para enviarla.", "certificado": "Certificado descargable por participar en un simulacro, malla o Field Day de RAU.", "log": "Anota tus contactos de una sesión y expórtalos en ADIF para WSJT-X, Log4OM o QRZ.", "pota": "Activadores POTA de Colombia en este momento.", "dx": "Estaciones reportadas ahora en el cluster DX, con país y distancia, para oírlas o anotarlas.", "concursos": "Los concursos internacionales más importantes y cuándo caen este año.", "cabrillo": "Revisa tu log Cabrillo antes de enviarlo a un concurso.", "radiales": "Cuántos radiales poner bajo una vertical y de qué largo.", "split": "Ayuda para trabajar a una estación DX que escucha en otra frecuencia.", "qsorate": "Cuántos contactos por hora llevas durante un concurso.", "dxcc": "Qué países (DXCC) y estados (WAS) llevas confirmados.", "aprs": "Abre el mapa de aprs.fi centrado en Medellín (sitio externo).", "smith": "Ubica tu impedancia en la carta de Smith y calcula la ROE.", "tarjeta": "Una hoja para imprimir con frecuencias, alfabeto fonético y código Q.", "receptor": "Escucha el receptor del club y decodifica FT8, CW, JS8, RTTY y más.", "aperturas": "Qué tan seguido el receptor del club oye cada región, por banda y hora.", "radiofaros": "Qué radiofaro internacional transmite ahora en cada banda, para probar propagación.", "brandmeister": "Quién sale al aire ahora en DMR BrandMeister: el TG 732 de Colombia u otro que elijas.", "planbandas": "Plan de bandas de Colombia: segmentos, modos y bandas WARC.", "examen": "Practica con preguntas tipo examen para la licencia colombiana.", "licencia": "Guarda la fecha de vencimiento de tu licencia y descarga un recordatorio.", "diplomas": "Verifica la autenticidad de un diploma emitido por RAU.", "meshcore": "Mensajes de texto por radio LoRa sin internet: mapa de la red en Colombia, cómo empezar y calculadora de enlace."};
 	var DESC_CACHE = {};
 	function desc(id){
 		if(id in DESC_CACHE) return DESC_CACHE[id];
@@ -4724,72 +4795,6 @@ rauOn('gain-dbd','input',function(){
 })();
 
 /* ── MAIDENHEAD ── */
-function latLngToMH(lat,lng,prec){
-	prec=prec||6;
-	lng+=180; lat+=90;
-	let grid='';
-	grid+=String.fromCharCode(65+Math.floor(lng/20));
-	grid+=String.fromCharCode(65+Math.floor(lat/10));
-	grid+=String(Math.floor((lng%20)/2));
-	grid+=String(Math.floor(lat%10));
-	if(prec>=6){
-		// Se multiplica por 12 y 24 en vez de dividir por 0.0833333 y 0.0416667. Esas constantes
-		// son 1/12 y 1/24 truncadas, y al dividir dan un pelo MENOS: con una coordenada que cae
-		// justo en el límite de un subcuadro (lat%1 = 0.5, por ejemplo) el cálculo daba 11.99999
-		// en vez de 12 y devolvía la letra anterior. Multiplicar es exacto.
-		grid+=String.fromCharCode(97+Math.floor((lng%2)*12));
-		grid+=String.fromCharCode(97+Math.floor((lat%1)*24));
-	}
-	return grid.toUpperCase();
-}
-/* Grid square → coordenadas del CENTRO de la cuadrícula.
-   Función única y compartida: antes había cuatro copias de este cálculo (Maidenhead, Azimuth,
-   Cobertura de Repetidor y Predicción de Pasadas) y las cuatro estaban mal, de dos formas distintas.
-   Tres de ellas sumaban el desplazamiento al centro del cuadro de 2°×1° (+1 / +0.5) y ENCIMA le
-   sumaban el del subcuadro, quedando hasta 1° de longitud y 0.5° de latitud corridas — unos 120 km
-   en la latitud de Medellín, más que el alcance típico de un repetidor de 2m. La cuarta (mhToLatLng)
-   además dividía el ancho del subcuadro entre 12 sin razón, encogiéndolo 12 veces.
-   Comprobado: FJ26ff → 6.2292 N, 75.5417 W (centro real de la cuadrícula de Medellín). */
-/* Distancia de círculo máximo y rumbo inicial entre dos puntos (Haversine + rumbo directo).
-   Función única y compartida: este mismo bloque estaba copiado cinco veces a lo largo del archivo
-   (mapa de la consola, modo "En el campo", Localizador DX, Azimuth y Cobertura de Repetidor).
-   Las cinco copias eran correctas, pero es exactamente la duplicación que dejó pasar el error de
-   los grid squares — con una sola versión, verificarla una vez alcanza para todas. */
-function rauDistanciaRumbo(lat1,lng1,lat2,lng2){
-	var R=6371; // radio medio terrestre, km
-	var la1=lat1*Math.PI/180, la2=lat2*Math.PI/180;
-	var dLat=(lat2-lat1)*Math.PI/180, dLng=(lng2-lng1)*Math.PI/180;
-	var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(la1)*Math.cos(la2)*Math.sin(dLng/2)*Math.sin(dLng/2);
-	var dist=R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
-	var y=Math.sin(dLng)*Math.cos(la2);
-	var x=Math.cos(la1)*Math.sin(la2)-Math.sin(la1)*Math.cos(la2)*Math.cos(dLng);
-	var az=(Math.atan2(y,x)*180/Math.PI+360)%360;
-	return {dist:dist, az:az};
-}
-function rauGridACoords(g){
-	g=(g||'').toUpperCase().trim();
-	if(g.length<4) return null;
-	var campoLng=g.charCodeAt(0)-65, campoLat=g.charCodeAt(1)-65;
-	var cuadLng=parseInt(g[2],10), cuadLat=parseInt(g[3],10);
-	if(isNaN(cuadLng)||isNaN(cuadLat)) return null;
-	var lng=-180+campoLng*20+cuadLng*2;
-	var lat=-90+campoLat*10+cuadLat*1;
-	if(g.length>=6){
-		// Subcuadro: 24 divisiones, así que mide 2/24° en longitud y 1/24° en latitud
-		var subLng=g.charCodeAt(4)-65, subLat=g.charCodeAt(5)-65;
-		lng+=subLng*(2/24)+(1/24);
-		lat+=subLat*(1/24)+(0.5/24);
-	} else {
-		// Sin subcuadro, el centro del cuadro de 2°×1°
-		lng+=1; lat+=0.5;
-	}
-	return {lat:lat, lng:lng};
-}
-function mhToLatLng(grid){
-	var c=rauGridACoords(grid);
-	if(!c) return null;
-	return {lat:c.lat.toFixed(4), lng:c.lng.toFixed(4)};
-}
 rauOn('mh-calc','click',()=>{
 	const lat=parseFloat(document.getElementById('mh-lat').value);
 	const lng=parseFloat(document.getElementById('mh-lng').value);
@@ -5060,7 +5065,15 @@ rauOn('az-calc','click',function(){
 	var selectEl=document.getElementById('cov-repetidor');
 	if(!selectEl) return;
 
-	var REPEATERS = <?php echo wp_json_encode( rau_get_repeaters_for_coverage() ); ?>;
+	// Repetidoras de voz y, al final, los nodos MeshCore del club que tengan coordenadas (en 915,8 MHz)
+	var REPEATERS = <?php
+		$rau_cov = rau_get_repeaters_for_coverage();
+		foreach ( rau_nodos_meshcore() as $n ) {
+			if ( null === $n['lat'] || null === $n['lng'] ) continue;
+			$rau_cov[] = array( 'name' => 'MeshCore · ' . $n['name'], 'callsign' => '', 'lat' => $n['lat'], 'lng' => $n['lng'], 'altura' => $n['altura'] ?: 30, 'mhz' => 915.8 );
+		}
+		echo wp_json_encode( $rau_cov );
+	?>;
 
 	if(!REPEATERS.length){
 		document.getElementById('cov-empty').classList.remove('hidden');
@@ -5122,6 +5135,15 @@ rauOn('az-calc','click',function(){
 		document.getElementById('cov-h2').textContent=h2.toFixed(1)+' km';
 		document.getElementById('cov-altrep').textContent=rep.altura+' m'+(rep.altura===30?' (estimado, sin dato registrado)':'');
 
+		// Primera zona de Fresnel en el punto medio: r = √(λ·d1·d2/(d1+d2)) con d1 = d2 = d/2 → ½·√(λ·d).
+		// Si un obstáculo invade más del 40 % de ese radio, el enlace pierde señal aunque haya línea de vista.
+		var mhz=parseFloat(document.getElementById('cov-frec').value)||rep.mhz||146;
+		var lambda=299.792458/mhz; // metros
+		var r60=0.6*0.5*Math.sqrt(lambda*dist*1000);
+		document.getElementById('cov-fresnel').textContent=r60.toFixed(1)+' m · '+(mhz>=900?mhz.toFixed(1).replace('.',','):Math.round(mhz))+' MHz';
+		document.getElementById('cov-fresnel-nota').textContent='A mitad de camino, la línea recta entre las dos antenas necesita unos '+Math.ceil(r60)+' m libres de cerros, edificios o árboles por debajo (y alrededor). '
+			+(mhz>=900?'En 915 MHz (LoRa/MeshCore) la señal no rodea obstáculos como en VHF: revisa el perfil del terreno antes de instalar.':'Con frecuencias más altas la zona es más angosta, pero los obstáculos atenúan más.');
+
 		var veredicto=document.getElementById('cov-veredicto');
 		if(ok){
 			veredicto.className='rounded-lg border px-4 py-3 text-sm font-semibold border-emerald-400/30 bg-emerald-400/5 text-emerald-400';
@@ -5132,6 +5154,70 @@ rauOn('az-calc','click',function(){
 		}
 		document.getElementById('cov-result').classList.remove('hidden');
 	});
+})();
+
+/* ── CALCULADORA DE ENLACE LORA (MeshCore) ──
+   Tiempo en el aire: fórmula de Semtech tal como la implementa RadioLib (PhysicalLayer::getNumSymbols),
+   con cabecera explícita y CRC, como transmite MeshCore. Preámbulo: RadioLibWrapper::preambleLengthForSF
+   del firmware (sf <= 8 ? 32 : 16). Optimización de baja velocidad (LDRO) cuando el símbolo dura 16 ms o más.
+   Paquete de canal (BaseChatMesh::sendGroupMessage + Mesh::createGroupDatagram): cabecera 1 + largo de ruta 1
+   + 1 byte por repetidor + hash del canal 1 + MAC 2 + cifrado de (4 hora + 1 tipo + «nombre: texto») en
+   bloques de 16. «nombre: texto» se corta en 160 bytes (MAX_TEXT_LEN). */
+(function(){
+	if(!document.getElementById('lora-calc')) return;
+	var IDS=['lora-frec','lora-sf','lora-bw','lora-cr','lora-nombre','lora-msg','lora-saltos','lora-ptx','lora-gtx','lora-grx','lora-perd','lora-margen'];
+	var AJUSTE_LORA_CO={'lora-frec':'915.8','lora-sf':'10','lora-bw':'250','lora-cr':'5'};
+	var SNR_MIN={7:-7.5,8:-10,9:-12.5,10:-15,11:-17.5,12:-20}; // dB, la misma tabla del firmware (RadioLibWrappers.cpp)
+	function v(id){ return document.getElementById(id).value; }
+	function n(id,porDefecto){ var x=parseFloat(v(id)); return isFinite(x)?x:porDefecto; }
+	function poner(id,t){ document.getElementById(id).textContent=t; }
+	function coma(x,d){ return x.toFixed(d).replace('.',','); }
+	function bytesUtf8(t){ return unescape(encodeURIComponent(t)).length; }
+	function tiempoAire(sf,bwKHz,cr,bytes,preambulo){
+		var ts=Math.pow(2,sf)/bwKHz; // ms por símbolo
+		var de=ts>=16?1:0;
+		var num=8*bytes-4*sf+28+16; // +16: CRC; cabecera explícita
+		var simbolos=preambulo+4.25+8+Math.max(Math.ceil(num/(4*(sf-2*de)))*cr,0);
+		return simbolos*ts;
+	}
+	function ms(x){ return x>=1000?coma(x/1000,2)+' s':Math.round(x)+' ms'; }
+	function calcular(){
+		var sf=Math.round(n('lora-sf',10)), bw=n('lora-bw',250), cr=Math.round(n('lora-cr',5)), mhz=n('lora-frec',915.8);
+		var saltos=Math.max(0,Math.min(20,Math.round(n('lora-saltos',0))));
+		var texto=(v('lora-nombre').trim()||'?')+': '+v('lora-msg');
+		var largoTexto=bytesUtf8(texto), cortado=largoTexto>160;
+		if(cortado) largoTexto=160;
+		var cifrado=Math.ceil((5+largoTexto)/16)*16;
+		var base=2+1+2+cifrado; // sin los bytes de la ruta
+		var pre=sf<=8?32:16;
+		// Inundación: tú transmites con la ruta vacía y cada repetidor agrega su byte antes de retransmitir
+		var total=0; for(var k=0;k<=saltos;k++) total+=tiempoAire(sf,bw,cr,base+k,pre);
+		var tuyo=tiempoAire(sf,bw,cr,base,pre);
+		var bps=sf*(bw*1000/Math.pow(2,sf))*4/cr;
+		var sens=-174+10*Math.log10(bw*1000)+6+SNR_MIN[sf];
+		var presupuesto=n('lora-ptx',22)+n('lora-gtx',2)+n('lora-grx',2)-n('lora-perd',0)-sens;
+		var util=presupuesto-n('lora-margen',10);
+		// Espacio libre: FSPL(dB) = 20·log10(d km) + 20·log10(f MHz) + 32,44 → d = 10^((L − 20·log10 f − 32,44)/20)
+		var km=Math.pow(10,(util-20*Math.log10(mhz)-32.44)/20);
+		var r60=0.6*0.5*Math.sqrt(299.792458/mhz*km*1000);
+		poner('lora-toa', ms(tuyo));
+		poner('lora-dist', (km>=10?Math.round(km):coma(km,1))+' km');
+		poner('lora-bytes', base+' bytes'+(saltos?' (+1 por repetidor)':''));
+		poner('lora-total', ms(total)+(saltos?' ('+(saltos+1)+' transmisiones)':''));
+		poner('lora-bps', (bps>=1000?coma(bps/1000,2)+' kbit/s':Math.round(bps)+' bit/s'));
+		poner('lora-sens', coma(sens,1)+' dBm');
+		poner('lora-mapl', coma(presupuesto,1)+' dB ('+coma(util,1)+' dB con el margen)');
+		poner('lora-fresnel', Math.ceil(r60)+' m a mitad de camino');
+		var aviso=document.getElementById('lora-aviso');
+		var avisos=[];
+		if(cortado) avisos.push('El nombre más el texto pasan de 160 bytes: MeshCore corta el mensaje ahí.');
+		if(sf>=11 && bw<=125) avisos.push('Con SF'+sf+' y '+coma(bw,bw%1?1:0)+' kHz cada mensaje ocupa el canal mucho tiempo: la red se satura con pocos usuarios.');
+		aviso.textContent=avisos.filter(Boolean).join(' ');
+		aviso.classList.toggle('hidden', !aviso.textContent);
+	}
+	IDS.forEach(function(id){ rauOn(id, id==='lora-sf'||id==='lora-bw'||id==='lora-cr'?'change':'input', calcular); });
+	rauOn('lora-colombia','click',function(){ Object.keys(AJUSTE_LORA_CO).forEach(function(id){ document.getElementById(id).value=AJUSTE_LORA_CO[id]; }); calcular(); });
+	calcular();
 })();
 
 /* ── DOPPLER ── */

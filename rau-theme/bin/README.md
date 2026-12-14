@@ -39,6 +39,8 @@ nadie lo notara. No son buenas prácticas genéricas.
 | 16 | El JS se sirve en línea | servirlo aparte falló dos veces: 404 y HTTP 500 |
 | 17 | Sintaxis JavaScript con `node --check` | `php -l` no ve el JS que vive dentro de los `.php` |
 | 18 | Cada URL de herramienta muestra su herramienta; iframes de terceros con `data-src` | 0 de 60 URLs mostraban su herramienta; DXheat (1,8 MB) se cargaba en todas |
+| 19 | Constantes EN_MAYÚSCULAS leídas desde otro bloque | «Ahora mismo» decía «No se pudieron leer las condiciones» con los datos ya descargados |
+| 20 | Funciones llamadas desde un bloque que no las alcanza (profundidad de llaves medida, no por sangría) | Azimuth, Cobertura de Repetidor y Predicción de Pasadas fallaban al calcular: `rauGridACoords is not defined` |
 
 ## Los cuatro patrones de fondo
 

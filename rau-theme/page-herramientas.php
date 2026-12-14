@@ -2284,6 +2284,27 @@ END-OF-LOG:" class="w-full rounded-md border border-input bg-background p-3 font
 					<p class="mt-1 text-sm text-muted-foreground">En la app es el ajuste sugerido «Australia». El 14 de diciembre de 2026 había 30 nodos colombianos en el mapa (24 repetidores y 6 equipos personales) y 27 usaban esta configuración. Dos equipos con configuraciones distintas no se oyen entre sí, aunque estén al lado.</p>
 				</div>
 
+
+				<?php // Nodos del club: tipo «Nodos MeshCore» del Escritorio. Si no hay, se dice así, sin inventar. ?>
+				<h3 class="mb-3 mt-8 font-display text-lg font-semibold">Nodos de RAU</h3>
+				<?php $rau_nodos_mc = rau_nodos_meshcore(); if ( $rau_nodos_mc ) : ?>
+				<div class="grid gap-3 sm:grid-cols-2">
+					<?php foreach ( $rau_nodos_mc as $n ) :
+						$rau_mc_mapa = 'https://map.meshcore.io/?' . ( $n['clave'] ? 'public_key=' . rawurlencode( $n['clave'] ) : ( null !== $n['lat'] ? 'lat=' . $n['lat'] . '&lon=' . $n['lng'] . '&zoom=11' : '' ) ); ?>
+					<div class="rounded-xl border border-border/70 p-4">
+						<div class="flex items-start justify-between gap-3">
+							<p class="font-semibold"><?php echo 'room_server' === $n['tipo'] ? '🗂' : '📡'; ?> <?php echo esc_html( $n['name'] ); ?></p>
+							<span class="inline-flex shrink-0 rounded-full px-2.5 py-1 text-xs font-medium capitalize ring-1 <?php echo esc_attr( rau_status_classes( $n['estado'] ) ); ?>"><?php echo esc_html( $n['estado'] ); ?></span>
+						</div>
+						<p class="mt-1 text-sm text-muted-foreground"><?php echo esc_html( ( 'room_server' === $n['tipo'] ? 'Room server' : 'Repetidor' ) . ( $n['lugar'] ? ' · ' . $n['lugar'] : '' ) ); ?></p>
+						<?php if ( $n['clave'] || null !== $n['lat'] ) : ?><a href="<?php echo esc_url( $rau_mc_mapa ); ?>" target="_blank" rel="noopener" class="mt-2 inline-block text-xs text-primary hover:underline">Verlo en el mapa ↗</a><?php endif; ?>
+					</div>
+					<?php endforeach; ?>
+				</div>
+				<?php else : ?>
+				<p class="text-sm text-muted-foreground">El club todavía no tiene nodos MeshCore registrados aquí. Cuando instale uno, aparecerá en esta lista con su ubicación y su enlace al mapa.<?php if ( current_user_can( 'edit_posts' ) ) : ?> <a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=nodo_meshcore' ) ); ?>" class="text-primary hover:underline">Agregar un nodo</a> (campos: tipo, ubicacion, lat, lng, altura_antena, clave_publica, estado).<?php endif; ?></p>
+				<?php endif; ?>
+
 				<h3 class="mb-3 mt-8 font-display text-lg font-semibold">Los tres tipos de equipo</h3>
 				<div class="grid gap-3 sm:grid-cols-3">
 					<div class="rounded-xl border border-border/70 p-4"><p class="font-semibold">📱 Companion</p><p class="mt-1 text-sm text-muted-foreground">El equipo que llevas contigo. Se conecta al celular por Bluetooth (o por USB o Wi-Fi) y desde la app escribes los mensajes. No retransmite a otros.</p></div>
@@ -2299,6 +2320,54 @@ END-OF-LOG:" class="w-full rounded-md border border-input bg-background p-3 font
 					<li><strong>Pon la configuración de radio</strong> de arriba y envía un anuncio (<em>advert</em>) para que los demás te vean.</li>
 					<li><strong>Para un repetidor o un room server</strong>, instala ese tipo de firmware y configúralo por USB en <a href="https://config.meshcore.io/" target="_blank" rel="noopener" class="text-primary hover:underline">config.meshcore.io ↗</a>.</li>
 				</ol>
+
+
+				<h3 id="calculadora-lora" class="mb-1 mt-8 font-display text-lg font-semibold">Calculadora de enlace LoRa</h3>
+				<p class="mb-4 max-w-3xl text-sm text-muted-foreground">Cuánto dura en el aire un mensaje de canal y hasta dónde llegaría con línea de vista despejada. Usa las mismas cuentas que el firmware de MeshCore (preámbulo de 16 símbolos de SF9 a SF12 y de 32 en SF7 y SF8).</p>
+				<div id="lora-calc" class="grid gap-6 lg:grid-cols-2">
+					<div class="space-y-4">
+						<p class="font-mono text-[11px] uppercase tracking-wider text-primary">Radio</p>
+						<div class="grid grid-cols-2 gap-3">
+						<div><label for="lora-frec" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Frecuencia (MHz)</label><input type="number" id="lora-frec" value="915.8" min="137" max="1020" step="0.001" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						<div><label for="lora-sf" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Spreading factor</label><select id="lora-sf" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"><option value="7">SF7</option><option value="8">SF8</option><option value="9">SF9</option><option value="10" selected>SF10</option><option value="11">SF11</option><option value="12">SF12</option></select></div>
+						<div><label for="lora-bw" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Ancho de banda</label><select id="lora-bw" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"><option value="62.5">62,5 kHz</option><option value="125">125 kHz</option><option value="250" selected>250 kHz</option><option value="500">500 kHz</option></select></div>
+						<div><label for="lora-cr" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Coding rate</label><select id="lora-cr" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"><option value="5" selected>5 (4/5)</option><option value="6">6 (4/6)</option><option value="7">7 (4/7)</option><option value="8">8 (4/8)</option></select></div>
+						</div>
+						<button type="button" id="lora-colombia" class="text-xs text-primary hover:underline">Volver a la configuración de Colombia</button>
+						<p class="font-mono text-[11px] uppercase tracking-wider text-primary">Mensaje</p>
+						<div class="grid grid-cols-2 gap-3">
+						<div><label for="lora-nombre" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Tu nombre en la red</label><input type="text" id="lora-nombre" value="HK4ABC" maxlength="32" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						<div><label for="lora-saltos" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Repetidores</label><input type="number" id="lora-saltos" value="2" min="0" max="20" step="1" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						</div>
+						<div><label for="lora-msg" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Texto</label><input type="text" id="lora-msg" value="Llegué al refugio, todo en orden" maxlength="200" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						<p class="font-mono text-[11px] uppercase tracking-wider text-primary">Enlace</p>
+						<div class="grid grid-cols-2 gap-3">
+						<div><label for="lora-ptx" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Potencia (dBm)</label><input type="number" id="lora-ptx" value="22" min="0" max="30" step="1" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						<div><label for="lora-gtx" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Ganancia TX (dBi)</label><input type="number" id="lora-gtx" value="2" min="-5" max="15" step="0.5" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						<div><label for="lora-grx" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Ganancia RX (dBi)</label><input type="number" id="lora-grx" value="2" min="-5" max="15" step="0.5" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						<div><label for="lora-perd" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Cables (dB)</label><input type="number" id="lora-perd" value="1" min="0" max="20" step="0.5" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						<div><label for="lora-margen" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Margen (dB)</label><input type="number" id="lora-margen" value="10" min="0" max="30" step="1" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						</div>
+					</div>
+					<div>
+						<div class="rounded-xl border border-border/70 bg-background p-5" aria-live="polite">
+							<div class="grid grid-cols-2 gap-3">
+								<div class="rounded-lg border border-border/50 px-3 py-2.5 text-center"><p class="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Tiempo en el aire</p><p id="lora-toa" class="font-mono text-2xl font-bold text-primary">—</p></div>
+								<div class="rounded-lg border border-border/50 px-3 py-2.5 text-center"><p class="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Alcance máximo</p><p id="lora-dist" class="font-mono text-2xl font-bold text-foreground">—</p></div>
+							</div>
+							<div class="mt-4 space-y-1.5 text-xs text-muted-foreground">
+								<div class="flex justify-between gap-3"><span>Tamaño del paquete</span><span id="lora-bytes" class="shrink-0 font-mono">—</span></div>
+								<div class="flex justify-between gap-3"><span>Canal ocupado contando los repetidores</span><span id="lora-total" class="shrink-0 font-mono">—</span></div>
+								<div class="flex justify-between gap-3"><span>Velocidad útil</span><span id="lora-bps" class="shrink-0 font-mono">—</span></div>
+								<div class="flex justify-between gap-3"><span>Sensibilidad estimada</span><span id="lora-sens" class="shrink-0 font-mono">—</span></div>
+								<div class="flex justify-between gap-3"><span>Pérdida que aguanta el enlace</span><span id="lora-mapl" class="shrink-0 font-mono">—</span></div>
+								<div class="flex justify-between gap-3"><span>Zona de Fresnel libre necesaria (60 %)</span><span id="lora-fresnel" class="shrink-0 font-mono">—</span></div>
+							</div>
+							<p id="lora-aviso" class="mt-3 hidden text-xs text-amber-400"></p>
+						</div>
+						<p class="mt-3 text-xs text-muted-foreground">El alcance es el de espacio libre: antenas que se ven y nada en la zona de Fresnel. En la práctica, con cerros, edificios o árboles de por medio, es mucho menor; revisa el <a href="<?php echo esc_url( home_url( '/herramientas/terreno/' ) ); ?>" class="text-primary hover:underline">Perfil de Terreno</a>. La sensibilidad sale de la fórmula de Semtech con una figura de ruido de 6 dB. El tamaño cuenta un mensaje del canal público: cabecera, un byte por repetidor y el texto «nombre: mensaje» cifrado en bloques de 16 bytes.</p>
+					</div>
+				</div>
 
 				<h3 class="mb-3 mt-8 font-display text-lg font-semibold">Antes de instalar un repetidor</h3>
 				<ul class="list-disc space-y-2 pl-6 text-sm">
@@ -2818,7 +2887,7 @@ END-OF-LOG:" class="w-full rounded-md border border-input bg-background p-3 font
 <?php if ( rau_herr_mostrar( 'cobertura' ) ) : ?>
 <div id="panel-cobertura" role="region" aria-label="<?php echo esc_attr( rau_tool_label( 'cobertura' ) ); ?>" class="rau-panel" style="display:none">
 	<div class="rounded-2xl border border-border/70 bg-card p-6 sm:p-8">
-		<p class="mb-1 font-mono text-xs uppercase tracking-[0.25em] text-primary">Línea de vista VHF/UHF</p>
+		<p class="mb-1 font-mono text-xs uppercase tracking-[0.25em] text-primary">Línea de vista VHF/UHF y LoRa 915 MHz</p>
 		<h2 class="mb-2 font-display text-2xl font-bold">Simulador de Cobertura de Repetidor</h2>
 		<p class="mb-6 text-sm text-muted-foreground">Estimación geométrica de horizonte de radio según la curvatura terrestre. <strong class="text-foreground">No reemplaza una prueba real</strong>: montañas, edificios y vegetación entre tu QTH y el repetidor pueden bloquear la señal aunque estés dentro del rango teórico.</p>
 
@@ -2840,6 +2909,15 @@ END-OF-LOG:" class="w-full rounded-md border border-input bg-background p-3 font
 					<label for="cov-repetidor" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Repetidor</label>
 					<select id="cov-repetidor" class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
 						<option value="">Cargando repetidores…</option>
+					</select>
+				</div>
+				<div>
+					<label for="cov-frec" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Frecuencia del enlace</label>
+					<select id="cov-frec" class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+						<option value="">La del repetidor elegido</option>
+						<option value="146">2 m · 146 MHz</option>
+						<option value="440">70 cm · 440 MHz</option>
+						<option value="915.8">LoRa / MeshCore · 915,8 MHz</option>
 					</select>
 				</div>
 				<button id="cov-calc" class="inline-flex w-full items-center justify-center rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 ring-offset-background">
@@ -2865,7 +2943,9 @@ END-OF-LOG:" class="w-full rounded-md border border-input bg-background p-3 font
 						<div class="flex justify-between"><span>Tu horizonte</span><span id="cov-h1" class="font-mono">—</span></div>
 						<div class="flex justify-between"><span>Horizonte del repetidor</span><span id="cov-h2" class="font-mono">—</span></div>
 						<div class="flex justify-between"><span>Altura considerada del repetidor</span><span id="cov-altrep" class="font-mono">—</span></div>
+						<div class="flex justify-between gap-3"><span>Zona de Fresnel a mitad de camino (60 %)</span><span id="cov-fresnel" class="shrink-0 font-mono">—</span></div>
 					</div>
+					<p id="cov-fresnel-nota" class="mt-3 text-xs text-muted-foreground"></p>
 				</div>
 			</div>
 		</div>

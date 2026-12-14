@@ -30,6 +30,7 @@ $em_cfg = array(
 	'repes'      => $em_rep,
 	'turnos'     => home_url( '/turnos-de-guardia/' ),
 	'checkin'    => home_url( '/check-in-de-malla/' ),
+	'meshcore'   => home_url( '/herramientas/meshcore/' ),
 	'contorno'   => $em_uri . 'colombia.geojson?ver=' . $em_ver,
 	'leaflet'    => array( 'js' => get_template_directory_uri() . '/assets/vendor/leaflet/leaflet.js?ver=1.9.4', 'css' => get_template_directory_uri() . '/assets/vendor/leaflet/leaflet.css?ver=1.9.4' ),
 	'qr'         => get_template_directory_uri() . '/assets/vendor/qrcode/qrcode.js?ver=1.4.4',

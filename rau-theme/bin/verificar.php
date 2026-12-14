@@ -506,6 +506,74 @@ if ( $fugas ) {
 }
 
 /* ─────────────────────────────────────────────────────────────────────── */
+titulo( '20. Funciones de un bloque llamadas desde otro' );
+// 19.76.0: rauGridACoords, rauDistanciaRumbo y latLngToMH se declaraban dentro de la función que envuelve
+// desde la consola hasta CW, y Azimuth, Cobertura de Repetidor y Predicción de Pasadas, que van fuera de
+// ella, las llamaban: «rauGridACoords is not defined» al pulsar Calcular, en producción. La 19 no lo veía
+// porque mira solo nombres EN_MAYÚSCULAS y parte el archivo por los «})();» del margen.
+// Aquí: se vacían cadenas, comentarios y expresiones regulares, se mide la profundidad de llaves y, para
+// cada bloque de nivel superior, se buscan llamadas NOMBRE( a funciones que el bloque no declara, que no
+// existen en el nivel superior ni en window, y que otro bloque sí declara.
+$neutro_js = function ( $s ) {
+	$s = preg_replace_callback( '/<\?php.*?\?>/s', function ( $m ) { return '0' . preg_replace( '/[^\n]/', ' ', substr( $m[0], 1 ) ); }, $s );
+	$n = strlen( $s ); $o = $s; $prev = ''; $i = 0;
+	while ( $i < $n ) {
+		$c = $s[ $i ]; $d = $i + 1 < $n ? $s[ $i + 1 ] : '';
+		if ( '/' === $c && '/' === $d ) { $j = strpos( $s, "\n", $i ); $j = false === $j ? $n : $j; for ( $k = $i; $k < $j; $k++ ) $o[ $k ] = ' '; $i = $j; continue; }
+		if ( '/' === $c && '*' === $d ) { $j = strpos( $s, '*/', $i + 2 ); $j = false === $j ? $n : $j + 2; for ( $k = $i; $k < $j; $k++ ) if ( "\n" !== $s[ $k ] ) $o[ $k ] = ' '; $i = $j; continue; }
+		$regex = '/' === $c && ( '' === $prev || false !== strpos( '(,=:[!&|?{};+-*%<>~^', $prev )
+			|| 'x' === $prev && preg_match( '/(?<![\w$.])(?:return|typeof|case|in|of|new|delete|void|throw|else|do)\s*$/', substr( $s, max( 0, $i - 12 ), min( $i, 12 ) ) ) );
+		if ( "'" === $c || '"' === $c || '`' === $c || $regex ) {
+			$cierre = $regex ? '/' : $c; $j = $i + 1; $clase = false;
+			while ( $j < $n ) {
+				if ( '\\' === $s[ $j ] ) { $j += 2; continue; }
+				if ( $regex && '[' === $s[ $j ] ) $clase = true;
+				elseif ( $regex && ']' === $s[ $j ] ) $clase = false;
+				elseif ( $s[ $j ] === $cierre && ! $clase ) break;
+				if ( "\n" === $s[ $j ] && '`' !== $c ) break;
+				$j++;
+			}
+			for ( $k = $i + 1; $k < $j && $k < $n; $k++ ) if ( "\n" !== $s[ $k ] ) $o[ $k ] = ' ';
+			$i = $j + 1; $prev = 'x'; continue;
+		}
+		if ( ! ctype_space( $c ) ) $prev = ( ctype_alnum( $c ) || '_' === $c || '$' === $c || ')' === $c || ']' === $c ) ? 'x' : $c;
+		$i++;
+	}
+	return $o;
+};
+$jn = $neutro_js( $js );
+$tramos = array(); $prof = 0; $ini = null; $nivel0 = '';
+for ( $i = 0, $n = strlen( $jn ); $i < $n; $i++ ) {
+	$c = $jn[ $i ];
+	if ( '{' === $c ) { if ( 0 === $prof ) $ini = $i; $prof++; }
+	elseif ( '}' === $c ) { $prof--; if ( 0 === $prof && null !== $ini ) { $tramos[] = substr( $jn, $ini, $i - $ini + 1 ); $ini = null; } }
+	elseif ( 0 === $prof ) $nivel0 .= $c;
+}
+// El nivel superior es lo que queda fuera de toda llave, medido, no por la sangría: las funciones del
+// envoltorio también empiezan en el margen y fue justo lo que escondió el fallo.
+preg_match_all( '/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/', $nivel0, $f0 );
+preg_match_all( '/\b(?:var|let|const)\s+([A-Za-z_$][\w$]*)/', $nivel0, $v0 );
+preg_match_all( '/window\.([A-Za-z_$][\w$]*)\s*=(?!=)/', $jn, $w0 );
+$global = array_fill_keys( array_merge( $f0[1], $v0[1], $w0[1] ), true );
+$declaradas = array();
+foreach ( $tramos as $t => $tx ) if ( preg_match_all( '/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/', $tx, $m ) ) foreach ( $m[1] as $nom ) $declaradas[ $nom ][ $t ] = true;
+$rotas = array();
+foreach ( $tramos as $t => $tx ) {
+	if ( ! preg_match_all( '/(?<![\w$.])([A-Za-z_$][\w$]*)\s*\(/', $tx, $m ) ) continue;
+	foreach ( array_unique( $m[1] ) as $nom ) {
+		if ( isset( $global[ $nom ] ) || ! isset( $declaradas[ $nom ] ) || isset( $declaradas[ $nom ][ $t ] ) ) continue;
+		if ( preg_match( '/\b(?:var|let|const)\s+' . preg_quote( $nom, '/' ) . '\b|typeof\s+' . preg_quote( $nom, '/' ) . '\b/', $tx ) ) continue;
+		$rotas[] = $nom . ' (declarada en el bloque ' . ( array_key_first( $declaradas[ $nom ] ) + 1 ) . ', llamada desde el ' . ( $t + 1 ) . ')';
+	}
+}
+if ( $rotas ) {
+	mal( count( $rotas ) . ' llamada(s) a funciones que el bloque no alcanza' );
+	foreach ( array_unique( $rotas ) as $f ) echo "          $f\n";
+} else {
+	ok( count( $tramos ) . ' bloques de nivel superior: cada función llamada existe donde se llama' );
+}
+
+/* ─────────────────────────────────────────────────────────────────────── */
 echo "\n" . str_repeat( '=', 72 ) . "\n";
 if ( $fallos ) {
 	echo "\033[31m$fallos comprobación(es) fallan\033[0m";

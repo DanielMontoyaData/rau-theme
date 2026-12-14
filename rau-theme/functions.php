@@ -6,7 +6,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'RAU_THEME_VERSION', '19.75.0' );
+define( 'RAU_THEME_VERSION', '19.76.0' );
 
 require get_template_directory() . '/inc/nav-walker.php';
 require get_template_directory() . '/inc/default-logo.php';
@@ -393,8 +393,32 @@ function rau_get_repeater_map_points() {
 }
 function rau_get_repeaters_for_coverage() {
 	return array_map( function( $r ) {
-		return array( 'name' => $r['name'], 'callsign' => $r['callsign'], 'lat' => $r['lat'], 'lng' => $r['lng'], 'altura' => $r['altura'] );
+		return array( 'name' => $r['name'], 'callsign' => $r['callsign'], 'lat' => $r['lat'], 'lng' => $r['lng'], 'altura' => $r['altura'], 'mhz' => (float) $r['freq'] );
 	}, rau_get_repeaters_data() );
+}
+
+/**
+ * Nodos MeshCore del club publicados (tipo nodo_meshcore). Sin caché propia: son pocos y la página
+ * que los muestra ya pasa por la caché de LiteSpeed. Los que no tienen coordenadas se listan igual.
+ */
+function rau_nodos_meshcore() {
+	$nodos = array();
+	foreach ( get_posts( array( 'post_type' => 'nodo_meshcore', 'post_status' => 'publish', 'numberposts' => 100, 'orderby' => 'title', 'order' => 'ASC' ) ) as $p ) {
+		$lat = get_post_meta( $p->ID, 'lat', true );
+		$lng = get_post_meta( $p->ID, 'lng', true );
+		$alt = (float) get_post_meta( $p->ID, 'altura_antena', true );
+		$nodos[] = array(
+			'name'   => get_the_title( $p ),
+			'tipo'   => 'room_server' === get_post_meta( $p->ID, 'tipo', true ) ? 'room_server' : 'repetidor',
+			'lugar'  => (string) get_post_meta( $p->ID, 'ubicacion', true ),
+			'lat'    => '' !== $lat ? (float) $lat : null,
+			'lng'    => '' !== $lng ? (float) $lng : null,
+			'altura' => $alt > 0 ? $alt : null,
+			'clave'  => strtolower( preg_replace( '/[^0-9a-fA-F]/', '', (string) get_post_meta( $p->ID, 'clave_publica', true ) ) ),
+			'estado' => get_post_meta( $p->ID, 'estado', true ) ?: 'activo',
+		);
+	}
+	return $nodos;
 }
 
 /**
@@ -438,6 +462,28 @@ function rau_register_cpts() {
 	);
 	foreach ( $campos_repetidor as $campo => $tipo ) {
 		register_post_meta( 'repetidor', $campo, array(
+			'type' => $tipo, 'single' => true, 'show_in_rest' => true,
+			'sanitize_callback' => ( 'number' === $tipo ) ? 'rau_sanitize_float' : 'sanitize_text_field',
+		) );
+	}
+
+	// Nodos MeshCore del club (19.76.0). Tipo propio y no un "repetidor": rau_get_repeaters_data() alimenta
+	// CHIRP, el directorio de emergencias, la portada y el mapa como repetidoras de voz FM, y un nodo LoRa
+	// se colaría en todos. Solo se muestran en /herramientas/meshcore/ y en el simulador de cobertura.
+	register_post_type( 'nodo_meshcore', array(
+		'labels' => array(
+			'name'          => __( 'Nodos MeshCore', 'rau-theme' ),
+			'singular_name' => __( 'Nodo MeshCore', 'rau-theme' ),
+			'add_new_item'  => __( 'Agregar nodo MeshCore', 'rau-theme' ),
+		),
+		'public' => false, 'show_ui' => true, 'show_in_rest' => true,
+		'menu_icon' => 'dashicons-networking',
+		'supports' => array( 'title', 'custom-fields' ),
+	) );
+	// tipo: repetidor | room_server · estado: activo | mantenimiento | inactivo · clave_publica: la del nodo (hex)
+	foreach ( array( 'tipo' => 'string', 'ubicacion' => 'string', 'lat' => 'number', 'lng' => 'number', 'altura_antena' => 'number',
+		'clave_publica' => 'string', 'estado' => 'string', 'responsable' => 'string' ) as $campo => $tipo ) {
+		register_post_meta( 'nodo_meshcore', $campo, array(
 			'type' => $tipo, 'single' => true, 'show_in_rest' => true,
 			'sanitize_callback' => ( 'number' === $tipo ) ? 'rau_sanitize_float' : 'sanitize_text_field',
 		) );

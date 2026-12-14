@@ -264,6 +264,44 @@ los detecta todos. Ver `bin/README.md`.
 
 ---
 
+## 19.76.0 — MeshCore: calculadora de enlace LoRa, nodos del club y 915 MHz en Cobertura; Azimuth, Cobertura y Pasadas vuelven a calcular
+
+- **Corregido en producción:** Azimuth, Cobertura de Repetidor y Predicción de Pasadas fallaban al calcular
+  con «rauGridACoords is not defined» (comprobado en hk4rau.com con la 19.75.0).
+  - `rauGridACoords`, `rauDistanciaRumbo`, `latLngToMH` y `mhToLatLng` estaban declaradas dentro de la
+    función que envuelve desde la consola hasta CW. Esas tres herramientas van fuera de ella.
+  - Pasan al nivel superior del archivo, antes del envoltorio.
+  - Nueva comprobación 20 en `bin/verificar.php`. Mide la profundidad real de llaves (vaciando cadenas,
+    comentarios y expresiones regulares; coincide línea a línea con el tokenizador de acorn) y busca
+    llamadas a funciones que el bloque no alcanza. Probada con el archivo de la 19.75.0: marca las 5
+    llamadas rotas.
+- Calculadora de enlace LoRa dentro de `/herramientas/meshcore/` (ancla `#calculadora-lora`). Calcula el
+  tiempo en el aire de un mensaje de canal, el tiempo de canal ocupado contando los repetidores, la
+  velocidad útil, la sensibilidad, la pérdida que aguanta el enlace, el alcance en espacio libre y la zona
+  de Fresnel. Las fuentes son el firmware de MeshCore (commit 0ec9083, 10 dic 2026) y RadioLib:
+  - preámbulo `preambleLengthForSF` (32 símbolos hasta SF8 y 16 desde SF9);
+  - umbrales de SNR por SF;
+  - formato del paquete de canal (`sendGroupMessage`, `createGroupDatagram`, `MAX_TEXT_LEN` de 160 bytes);
+  - fórmula `getNumSymbols`.
+
+  La función se comparó con una versión en Python de la aritmética entera de RadioLib y coincide en 6
+  casos, incluido el ejemplo de Semtech de 41,216 ms (SF7, BW125, CR 4/5, 10 bytes, preámbulo 8).
+  La potencia por defecto es de 22 dBm, la que fijan 112 entornos de compilación del firmware (`LORA_TX_POWER=22`; le siguen 14 con 20).
+- Nodos MeshCore del club: nuevo tipo `nodo_meshcore` en el Escritorio, con los campos tipo, ubicacion,
+  lat, lng, altura_antena, clave_publica, estado y responsable.
+  - Se muestran en la herramienta con enlace al mapa oficial (por clave pública o coordenadas). Si no hay
+    ninguno, se dice que el club aún no tiene nodos registrados.
+  - Es un tipo aparte y no un «repetidor» porque `rau_get_repeaters_data()` alimenta CHIRP, el directorio
+    de emergencias, la portada y el mapa como repetidoras de voz FM.
+- Cobertura de Repetidor:
+  - Elige la frecuencia del enlace (la del repetidor, 2 m, 70 cm o 915,8 MHz) y muestra la zona de Fresnel
+    al 60 % a mitad de camino.
+  - Los nodos MeshCore del club con coordenadas aparecen como destino.
+- Centro de Mando de Emergencias: enlace «Mensajes sin internet por LoRa (MeshCore)» en Preparación.
+  Hay una entrada nueva en Novedades.
+
+---
+
 ## 19.75.0 — Nueva herramienta: MeshCore en Colombia
 
 - `/herramientas/meshcore/` (categoría Emergencias): qué es MeshCore, el mapa oficial (map.meshcore.io)

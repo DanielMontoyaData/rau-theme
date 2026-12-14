@@ -317,7 +317,7 @@ function vistaInicio(){
 		+'<section class="em-tarjeta"><h2>En este dispositivo</h2><div data-vivo="mias">'+E.VIVO.mias()+'</div></section>'
 		+'<section class="em-tarjeta"><h2>Ahora mismo</h2><div data-vivo="alertas">'+(E.VIVO.alertas?E.VIVO.alertas():'')+'</div></section>'
 		+'<section class="em-tarjeta"><h2>Frecuencias</h2><div data-vivo="frecuencias">'+(E.VIVO.frecuencias?E.VIVO.frecuencias():'')+'</div></section>'
-		+'<section class="em-tarjeta"><h2>Preparación</h2><p class="em-nota">En el sismo de agosto de 2026 fallaron generadores y transferencias automáticas en repetidoras. Revisa esto antes, no durante.</p><div data-vivo="prep">'+E.VIVO.prep()+'</div><p class="em-nota"><a href="'+esc(C.turnos)+'">Turnos de guardia</a> · <a href="'+esc(C.checkin)+'">Check-in de la malla</a></p></section>'
+		+'<section class="em-tarjeta"><h2>Preparación</h2><p class="em-nota">En el sismo de agosto de 2026 fallaron generadores y transferencias automáticas en repetidoras. Revisa esto antes, no durante.</p><div data-vivo="prep">'+E.VIVO.prep()+'</div><p class="em-nota"><a href="'+esc(C.turnos)+'">Turnos de guardia</a> · <a href="'+esc(C.checkin)+'">Check-in de la malla</a>'+(C.meshcore?' · <a href="'+esc(C.meshcore)+'">Mensajes sin internet por LoRa (MeshCore)</a>':'')+'</p></section>'
 		+'<section class="em-tarjeta"><h2>Teléfonos</h2>'+E.telefonos()+'</section></div>');
 	$('#in-yo',v).addEventListener('click', function(){ E.yo.ind=''; pintarVista(); });
 	$('#in-activar',v).addEventListener('click', function(){ formCrear('real'); });
