@@ -264,6 +264,16 @@ los detecta todos. Ver `bin/README.md`.
 
 ---
 
+## 19.77.1 — Planificador LoRa: aviso cuando cierra sin línea de vista
+
+- Probado en vivo con un enlace de 7 km desde FJ26ff: el perfil decía «Sin línea de vista» (cerro de
+  112 m a los 5,8 km) y el apartado LoRa «cierra con margen (+13,8 dB)». Las dos cosas son ciertas:
+  la señal pasa el cerro por difracción. Las cifras se comprobaron a mano: espacio libre 108,6 dB → 7,0 km;
+  v = 8,8 → J = 31,7 dB. Sin explicación parecía una contradicción; ahora lo dice y advierte que es el
+  cálculo más optimista.
+
+---
+
 ## 19.77.0 — MeshCore: planificador con terreno, QR de canales, saturación, energía solar y malla
 
 - **Perfil de Terreno, apartado «¿Cierra un enlace LoRa (MeshCore)?»** (se abre solo con

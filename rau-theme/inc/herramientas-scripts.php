@@ -4584,7 +4584,8 @@ rauOn('gain-dbd','input',function(){
 		caja.innerHTML='<p class="font-mono text-lg font-bold">'+tono[1]+' ('+(margen>=0?'+':'')+c(margen)+' dB)</p>'
 			+'<p class="mt-1.5 text-sm opacity-90">Llegan unos '+c(llega)+' dBm y SF'+sf+' con '+String(bw).replace('.',',')+' kHz necesita '+c(sens)+' dBm. '
 			+'Pérdida en espacio libre: '+c(libre)+' dB; por el obstáculo de los '+c(peor.d)+' km: '+c(obst)+' dB.'
-			+(margen>=0&&margen<10?' Con menos de 10 dB de margen, la lluvia, los árboles o una antena mal orientada lo pueden cortar.':'')+'</p>'
+			+(margen>=0&&margen<10?' Con menos de 10 dB de margen, la lluvia, los árboles o una antena mal orientada lo pueden cortar.':'')
+			+(margen>=0&&peor.holgura<0?' Ojo: no hay línea de vista; la señal solo llegaría rodeando el obstáculo (difracción), y ese cálculo es el más optimista de todos. Pruébalo en el sitio antes de instalar.':'')+'</p>'
 			+'<p class="mt-2 text-xs opacity-80">Cuenta solo el obstáculo peor y el suelo desnudo, sin árboles ni edificios: en la práctica la señal suele ser menor.</p>';
 		caja.classList.remove('hidden');
 	}
