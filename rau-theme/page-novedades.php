@@ -8,6 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 get_header();
 
 $novedades = array(
+	array( 'fecha' => '2026-12', 'titulo' => 'Más herramientas para MeshCore', 'texto' => 'El Perfil de Terreno dice si un enlace LoRa cierra entre dos puntos reales. En MeshCore en Colombia: códigos QR para compartir canales, cuánto se satura la red según cuántos la usan, cuánto panel y batería necesita un repetidor solar con el sol de tu zona, y en qué se diferencia de Meshtastic. El check-in de la malla acepta reportes por MeshCore.' ),
 	array( 'fecha' => '2026-12', 'titulo' => 'MeshCore: mensajes por radio sin internet', 'texto' => 'Una herramienta nueva con el mapa de la red MeshCore en Colombia, la configuración que usa la comunidad, cómo empezar y una calculadora de enlace LoRa: tiempo en el aire de un mensaje y alcance máximo en línea de vista. El simulador de cobertura ahora calcula la zona de Fresnel en 2 m, 70 cm y 915 MHz.' ),
 	array( 'fecha' => '2026-12', 'titulo' => 'Fichas de eventos más claras', 'texto' => 'Cada evento muestra la fecha completa, avisa si ya pasó y, si es semanal, cuál es la próxima. Las secciones vacías ya no aparecen.' ),
 	array( 'fecha' => '2026-12', 'titulo' => 'Páginas que cargan antes', 'texto' => 'La medición de visitas espera a que empieces a usar la página, así lo que viniste a ver aparece primero. Condiciones también se lee mejor: más contraste en las alertas y enlaces subrayados.' ),

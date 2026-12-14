@@ -498,6 +498,23 @@ function mhToLatLng(grid){
 	return {lat:c.lat.toFixed(4), lng:c.lng.toFixed(4)};
 }
 
+/* LoRa, compartidas por la Calculadora de enlace LoRa (MeshCore) y el Perfil de Terreno (19.77.0).
+   Tiempo en el aire: fórmula de Semtech tal como la implementa RadioLib (PhysicalLayer::getNumSymbols),
+   con cabecera explícita y CRC, como transmite MeshCore. Preámbulo: RadioLibWrapper::preambleLengthForSF
+   del firmware (sf <= 8 ? 32 : 16). Optimización de baja velocidad (LDRO) si el símbolo dura 16 ms o más.
+   Sensibilidad: −174 dBm/Hz + 10·log10(BW) + figura de ruido (6 dB) + SNR mínima por SF, la misma tabla
+   del firmware (RadioLibWrappers.cpp). */
+var RAU_LORA_SNR_MIN={7:-7.5,8:-10,9:-12.5,10:-15,11:-17.5,12:-20};
+function rauLoraTiempoAire(sf,bwKHz,cr,bytes){
+	var ts=Math.pow(2,sf)/bwKHz; // ms por símbolo
+	var de=ts>=16?1:0;
+	var num=8*bytes-4*sf+28+16; // +16: CRC; cabecera explícita
+	return ((sf<=8?32:16)+4.25+8+Math.max(Math.ceil(num/(4*(sf-2*de)))*cr,0))*ts;
+}
+function rauLoraSensibilidad(sf,bwKHz){ return -174+10*Math.log10(bwKHz*1000)+6+RAU_LORA_SNR_MIN[sf]; }
+// Pérdida en espacio libre: 20·log10(d km) + 20·log10(f MHz) + 32,44
+function rauEspacioLibreDb(km,mhz){ return 20*Math.log10(km)+20*Math.log10(mhz)+32.44; }
+
 (function(){
 
 /* ── CONSOLA: SELECTOR DE MODO (reemplaza contenido, no apila — incluye el catálogo como una opción más) ── */
@@ -2268,7 +2285,7 @@ function mhToLatLng(grid){
 	/* Qué hace cada herramienta, en una línea: la primera frase de la explicación de su propio panel.
 	   Se muestra en los resultados y al pasar sobre el catálogo, y también cuenta para la búsqueda
 	   («impedancia» encuentra la carta de Smith aunque la palabra no esté en el nombre). */
-	var DESC_FIJA = {"ahora": "Junta propagación, línea gris y actividad en una sola respuesta: qué trabajar ya.", "utc": "La hora UTC y la local, para registrar contactos y entrar a tiempo a una malla.", "prop": "Índices solares, bandas abiertas y alertas de banda, con su historial.", "grayline": "Dónde amanece y anochece ahora: la franja que favorece el DX en bandas bajas.", "luna": "Fase y posición de la Luna para rebote lunar (EME).", "calc": "Largo de antenas (dipolo, vertical, Yagi, loop), cable coaxial, potencia y dB.", "rfconv": "Convierte entre dBm, vatios, voltios y unidades S.", "colores": "Valor de una resistencia por sus bandas de color, y al revés.", "roe": "Cuéntale cómo se comporta tu ROE y te dice la causa probable.", "bateria": "Cuántas horas te dura la batería en una activación según cuánto transmites.", "angulo": "Hacia qué ángulo sale tu señal según la altura de la antena: NVIS o DX.", "maidenhead": "Tu cuadrícula (locator), y distancia y rumbo hacia otra estación.", "terreno": "Perfil del terreno entre dos puntos para saber si hay línea de vista.", "cobertura": "Si alcanzas una repetidora o un nodo MeshCore: horizonte de radio y zona de Fresnel en 2 m, 70 cm y 915 MHz.", "satpass": "Cuándo pasan los satélites de aficionado, sus frecuencias y el Doppler.", "coords": "Convierte coordenadas entre grados, minutos, segundos y cuadrícula.", "prefijos": "De qué país es un indicativo por su prefijo.", "ics213": "Redacta y comparte un mensaje formal ICS-213 para tráfico de emergencia.", "frecemerg": "Frecuencias de emergencia y de las redes nacionales e internacionales.", "emergencia": "Frecuencias designadas para tráfico de emergencia y socorro.", "ctcss": "Tonos CTCSS y códigos DCS para abrir repetidoras.", "codigosq": "Código Q, escala RST y alfabeto fonético.", "glosario": "Términos de radioafición explicados en español.", "cw": "Aprende y practica telegrafía: copia, velocidad y abreviaturas.", "modos": "Cómo suenan y para qué sirven FT8, JS8, RTTY, PSK31 y otros modos.", "qsl": "Diseña tu tarjeta QSL digital y descárgala para enviarla.", "certificado": "Certificado descargable por participar en un simulacro, malla o Field Day de RAU.", "log": "Anota tus contactos de una sesión y expórtalos en ADIF para WSJT-X, Log4OM o QRZ.", "pota": "Activadores POTA de Colombia en este momento.", "dx": "Estaciones reportadas ahora en el cluster DX, con país y distancia, para oírlas o anotarlas.", "concursos": "Los concursos internacionales más importantes y cuándo caen este año.", "cabrillo": "Revisa tu log Cabrillo antes de enviarlo a un concurso.", "radiales": "Cuántos radiales poner bajo una vertical y de qué largo.", "split": "Ayuda para trabajar a una estación DX que escucha en otra frecuencia.", "qsorate": "Cuántos contactos por hora llevas durante un concurso.", "dxcc": "Qué países (DXCC) y estados (WAS) llevas confirmados.", "aprs": "Abre el mapa de aprs.fi centrado en Medellín (sitio externo).", "smith": "Ubica tu impedancia en la carta de Smith y calcula la ROE.", "tarjeta": "Una hoja para imprimir con frecuencias, alfabeto fonético y código Q.", "receptor": "Escucha el receptor del club y decodifica FT8, CW, JS8, RTTY y más.", "aperturas": "Qué tan seguido el receptor del club oye cada región, por banda y hora.", "radiofaros": "Qué radiofaro internacional transmite ahora en cada banda, para probar propagación.", "brandmeister": "Quién sale al aire ahora en DMR BrandMeister: el TG 732 de Colombia u otro que elijas.", "planbandas": "Plan de bandas de Colombia: segmentos, modos y bandas WARC.", "examen": "Practica con preguntas tipo examen para la licencia colombiana.", "licencia": "Guarda la fecha de vencimiento de tu licencia y descarga un recordatorio.", "diplomas": "Verifica la autenticidad de un diploma emitido por RAU.", "meshcore": "Mensajes de texto por radio LoRa sin internet: mapa de la red en Colombia, cómo empezar y calculadora de enlace."};
+	var DESC_FIJA = {"ahora": "Junta propagación, línea gris y actividad en una sola respuesta: qué trabajar ya.", "utc": "La hora UTC y la local, para registrar contactos y entrar a tiempo a una malla.", "prop": "Índices solares, bandas abiertas y alertas de banda, con su historial.", "grayline": "Dónde amanece y anochece ahora: la franja que favorece el DX en bandas bajas.", "luna": "Fase y posición de la Luna para rebote lunar (EME).", "calc": "Largo de antenas (dipolo, vertical, Yagi, loop), cable coaxial, potencia y dB.", "rfconv": "Convierte entre dBm, vatios, voltios y unidades S.", "colores": "Valor de una resistencia por sus bandas de color, y al revés.", "roe": "Cuéntale cómo se comporta tu ROE y te dice la causa probable.", "bateria": "Cuántas horas te dura la batería en una activación según cuánto transmites.", "angulo": "Hacia qué ángulo sale tu señal según la altura de la antena: NVIS o DX.", "maidenhead": "Tu cuadrícula (locator), y distancia y rumbo hacia otra estación.", "terreno": "Perfil del terreno entre dos puntos para saber si hay línea de vista y si cierra un enlace LoRa.", "cobertura": "Si alcanzas una repetidora o un nodo MeshCore: horizonte de radio y zona de Fresnel en 2 m, 70 cm y 915 MHz.", "satpass": "Cuándo pasan los satélites de aficionado, sus frecuencias y el Doppler.", "coords": "Convierte coordenadas entre grados, minutos, segundos y cuadrícula.", "prefijos": "De qué país es un indicativo por su prefijo.", "ics213": "Redacta y comparte un mensaje formal ICS-213 para tráfico de emergencia.", "frecemerg": "Frecuencias de emergencia y de las redes nacionales e internacionales.", "emergencia": "Frecuencias designadas para tráfico de emergencia y socorro.", "ctcss": "Tonos CTCSS y códigos DCS para abrir repetidoras.", "codigosq": "Código Q, escala RST y alfabeto fonético.", "glosario": "Términos de radioafición explicados en español.", "cw": "Aprende y practica telegrafía: copia, velocidad y abreviaturas.", "modos": "Cómo suenan y para qué sirven FT8, JS8, RTTY, PSK31 y otros modos.", "qsl": "Diseña tu tarjeta QSL digital y descárgala para enviarla.", "certificado": "Certificado descargable por participar en un simulacro, malla o Field Day de RAU.", "log": "Anota tus contactos de una sesión y expórtalos en ADIF para WSJT-X, Log4OM o QRZ.", "pota": "Activadores POTA de Colombia en este momento.", "dx": "Estaciones reportadas ahora en el cluster DX, con país y distancia, para oírlas o anotarlas.", "concursos": "Los concursos internacionales más importantes y cuándo caen este año.", "cabrillo": "Revisa tu log Cabrillo antes de enviarlo a un concurso.", "radiales": "Cuántos radiales poner bajo una vertical y de qué largo.", "split": "Ayuda para trabajar a una estación DX que escucha en otra frecuencia.", "qsorate": "Cuántos contactos por hora llevas durante un concurso.", "dxcc": "Qué países (DXCC) y estados (WAS) llevas confirmados.", "aprs": "Abre el mapa de aprs.fi centrado en Medellín (sitio externo).", "smith": "Ubica tu impedancia en la carta de Smith y calcula la ROE.", "tarjeta": "Una hoja para imprimir con frecuencias, alfabeto fonético y código Q.", "receptor": "Escucha el receptor del club y decodifica FT8, CW, JS8, RTTY y más.", "aperturas": "Qué tan seguido el receptor del club oye cada región, por banda y hora.", "radiofaros": "Qué radiofaro internacional transmite ahora en cada banda, para probar propagación.", "brandmeister": "Quién sale al aire ahora en DMR BrandMeister: el TG 732 de Colombia u otro que elijas.", "planbandas": "Plan de bandas de Colombia: segmentos, modos y bandas WARC.", "examen": "Practica con preguntas tipo examen para la licencia colombiana.", "licencia": "Guarda la fecha de vencimiento de tu licencia y descarga un recordatorio.", "diplomas": "Verifica la autenticidad de un diploma emitido por RAU.", "meshcore": "Mensajes de texto por radio LoRa sin internet: mapa de la red en Colombia, cómo empezar, calculadora de enlace, QR de canales y energía solar."};
 	var DESC_CACHE = {};
 	function desc(id){
 		if(id in DESC_CACHE) return DESC_CACHE[id];
@@ -3677,6 +3694,14 @@ rauOn('gain-dbd','input',function(){
 		['Elmer','Radioaficionado experimentado que guía y enseña a los nuevos.'],
 		['73','Despedida cordial en radioafición ("saludos").'],
 		['EME','"Earth-Moon-Earth" — comunicación rebotando la señal en la Luna.'],
+		['LoRa','Modulación de radio de largo alcance y baja velocidad, pensada para mensajes cortos con poca energía. En Colombia se usa en 915 MHz.'],
+		['MeshCore','Sistema libre de mensajes de texto por LoRa, de equipo en equipo y sin internet; solo los repetidores retransmiten. Ver la herramienta MeshCore en Colombia.'],
+		['Meshtastic','Otro sistema de mensajes por LoRa. Usa las mismas placas que MeshCore, pero no se comunican entre sí.'],
+		['Spreading factor (SF)','En LoRa, cuánto se «estira» cada símbolo (SF7 a SF12). Un SF más alto llega más lejos pero ocupa el aire mucho más tiempo.'],
+		['Tiempo en el aire','Lo que dura una transmisión. En LoRa define cuántos mensajes caben en el canal antes de que choquen.'],
+		['Advert (anuncio)','En MeshCore, el mensaje con el que un equipo se da a conocer en la red para que los demás lo vean y lo agreguen.'],
+		['Room server','En MeshCore, un nodo que guarda los mensajes publicados para que los lea quien se conecte después, como una cartelera.'],
+		['Inundación (flood)','Forma de enviar un mensaje en una red en malla: cada repetidor que lo oye lo retransmite una vez, hasta cubrir la red.'],
 	];
 	function render(filtro){
 		var f=(filtro||'').toLowerCase();
@@ -4530,8 +4555,47 @@ rauOn('gain-dbd','input',function(){
 				+'<p class="font-bold text-foreground">'+d[1]+'</p></div>';
 		}).join('');
 
+		enlaceLora(distTotal, freq, peor, lam);
 		estado.classList.add('hidden');
 		resultado.classList.remove('hidden');
+	}
+
+	/* Planificador LoRa (19.77.0). Pérdida por el obstáculo peor con el modelo de filo de cuchillo de la UIT
+	   (ITU-R P.526): v = h·√(2·(d1+d2)/(λ·d1·d2)), J(v) = 6,9 + 20·log10(√((v−0,1)²+1) + v − 0,1) para
+	   v > −0,78 (0 dB por debajo). Comprobado: J(0) = 6,0 dB (rozando) y J(1) = 13,9 dB. Con varios cerros
+	   la pérdida real es mayor: el resultado es optimista. Sin vegetación ni edificios (el modelo de terreno
+	   es suelo desnudo). */
+	function enlaceLora(distKm, freq, peor, lam){
+		var caja=document.getElementById('ter-lora-res'), det=document.getElementById('ter-lora');
+		if(!caja || !det || !det.open){ if(caja) caja.classList.add('hidden'); return; }
+		function v(id,porDef){ var x=parseFloat(document.getElementById(id).value); return isFinite(x)?x:porDef; }
+		var d1=peor.d*1000, d2=(distKm-peor.d)*1000, h=-peor.holgura;
+		var nu=(d1>0&&d2>0)?h*Math.sqrt(2*(d1+d2)/(lam*d1*d2)):-9;
+		var obst=nu>-0.78?6.9+20*Math.log10(Math.sqrt((nu-0.1)*(nu-0.1)+1)+nu-0.1):0;
+		var libre=rauEspacioLibreDb(distKm,freq);
+		var sf=parseInt(document.getElementById('ter-sf').value,10), bw=parseFloat(document.getElementById('ter-bw').value);
+		var llega=v('ter-ptx',22)+v('ter-gtx',2)+v('ter-grx',2)-v('ter-perd',0)-libre-obst;
+		var sens=rauLoraSensibilidad(sf,bw), margen=llega-sens;
+		function c(x){ return x.toFixed(1).replace('.',','); }
+		var tono=margen>=10?['border-emerald-400/40 bg-emerald-400/5 text-emerald-400','El enlace cierra con margen']
+			:margen>=0?['border-amber-400/40 bg-amber-400/5 text-amber-400','El enlace cierra justo']
+			:['border-rose-400/40 bg-rose-400/5 text-rose-400','El enlace no cierra'];
+		caja.className='rounded-xl border p-5 '+tono[0];
+		caja.innerHTML='<p class="font-mono text-lg font-bold">'+tono[1]+' ('+(margen>=0?'+':'')+c(margen)+' dB)</p>'
+			+'<p class="mt-1.5 text-sm opacity-90">Llegan unos '+c(llega)+' dBm y SF'+sf+' con '+String(bw).replace('.',',')+' kHz necesita '+c(sens)+' dBm. '
+			+'Pérdida en espacio libre: '+c(libre)+' dB; por el obstáculo de los '+c(peor.d)+' km: '+c(obst)+' dB.'
+			+(margen>=0&&margen<10?' Con menos de 10 dB de margen, la lluvia, los árboles o una antena mal orientada lo pueden cortar.':'')+'</p>'
+			+'<p class="mt-2 text-xs opacity-80">Cuenta solo el obstáculo peor y el suelo desnudo, sin árboles ni edificios: en la práctica la señal suele ser menor.</p>';
+		caja.classList.remove('hidden');
+	}
+	rauOn('ter-lora-co','click',function(){
+		document.getElementById('ter-freq').value='915.8';
+		document.getElementById('ter-sf').value='10'; document.getElementById('ter-bw').value='250';
+	});
+	// /herramientas/terreno/?lora=1 (enlace desde MeshCore): abre el apartado con el ajuste de Colombia.
+	if(/[?&]lora=1\b/.test(location.search)){
+		var detLora=document.getElementById('ter-lora');
+		if(detLora){ detLora.open=true; document.getElementById('ter-freq').value='915.8'; }
 	}
 
 	btn.addEventListener('click', function(){
@@ -5157,29 +5221,19 @@ rauOn('az-calc','click',function(){
 })();
 
 /* ── CALCULADORA DE ENLACE LORA (MeshCore) ──
-   Tiempo en el aire: fórmula de Semtech tal como la implementa RadioLib (PhysicalLayer::getNumSymbols),
-   con cabecera explícita y CRC, como transmite MeshCore. Preámbulo: RadioLibWrapper::preambleLengthForSF
-   del firmware (sf <= 8 ? 32 : 16). Optimización de baja velocidad (LDRO) cuando el símbolo dura 16 ms o más.
+   Tiempo en el aire, sensibilidad y espacio libre: funciones rauLora* del inicio del archivo.
    Paquete de canal (BaseChatMesh::sendGroupMessage + Mesh::createGroupDatagram): cabecera 1 + largo de ruta 1
    + 1 byte por repetidor + hash del canal 1 + MAC 2 + cifrado de (4 hora + 1 tipo + «nombre: texto») en
    bloques de 16. «nombre: texto» se corta en 160 bytes (MAX_TEXT_LEN). */
 (function(){
 	if(!document.getElementById('lora-calc')) return;
-	var IDS=['lora-frec','lora-sf','lora-bw','lora-cr','lora-nombre','lora-msg','lora-saltos','lora-ptx','lora-gtx','lora-grx','lora-perd','lora-margen'];
+	var IDS=['lora-frec','lora-sf','lora-bw','lora-cr','lora-nombre','lora-msg','lora-saltos','lora-ptx','lora-gtx','lora-grx','lora-perd','lora-margen','lora-usuarios','lora-mph'];
 	var AJUSTE_LORA_CO={'lora-frec':'915.8','lora-sf':'10','lora-bw':'250','lora-cr':'5'};
-	var SNR_MIN={7:-7.5,8:-10,9:-12.5,10:-15,11:-17.5,12:-20}; // dB, la misma tabla del firmware (RadioLibWrappers.cpp)
 	function v(id){ return document.getElementById(id).value; }
 	function n(id,porDefecto){ var x=parseFloat(v(id)); return isFinite(x)?x:porDefecto; }
 	function poner(id,t){ document.getElementById(id).textContent=t; }
 	function coma(x,d){ return x.toFixed(d).replace('.',','); }
 	function bytesUtf8(t){ return unescape(encodeURIComponent(t)).length; }
-	function tiempoAire(sf,bwKHz,cr,bytes,preambulo){
-		var ts=Math.pow(2,sf)/bwKHz; // ms por símbolo
-		var de=ts>=16?1:0;
-		var num=8*bytes-4*sf+28+16; // +16: CRC; cabecera explícita
-		var simbolos=preambulo+4.25+8+Math.max(Math.ceil(num/(4*(sf-2*de)))*cr,0);
-		return simbolos*ts;
-	}
 	function ms(x){ return x>=1000?coma(x/1000,2)+' s':Math.round(x)+' ms'; }
 	function calcular(){
 		var sf=Math.round(n('lora-sf',10)), bw=n('lora-bw',250), cr=Math.round(n('lora-cr',5)), mhz=n('lora-frec',915.8);
@@ -5189,16 +5243,15 @@ rauOn('az-calc','click',function(){
 		if(cortado) largoTexto=160;
 		var cifrado=Math.ceil((5+largoTexto)/16)*16;
 		var base=2+1+2+cifrado; // sin los bytes de la ruta
-		var pre=sf<=8?32:16;
 		// Inundación: tú transmites con la ruta vacía y cada repetidor agrega su byte antes de retransmitir
-		var total=0; for(var k=0;k<=saltos;k++) total+=tiempoAire(sf,bw,cr,base+k,pre);
-		var tuyo=tiempoAire(sf,bw,cr,base,pre);
+		var total=0; for(var k=0;k<=saltos;k++) total+=rauLoraTiempoAire(sf,bw,cr,base+k);
+		var tuyo=rauLoraTiempoAire(sf,bw,cr,base);
 		var bps=sf*(bw*1000/Math.pow(2,sf))*4/cr;
-		var sens=-174+10*Math.log10(bw*1000)+6+SNR_MIN[sf];
+		var sens=rauLoraSensibilidad(sf,bw);
 		var presupuesto=n('lora-ptx',22)+n('lora-gtx',2)+n('lora-grx',2)-n('lora-perd',0)-sens;
 		var util=presupuesto-n('lora-margen',10);
 		// Espacio libre: FSPL(dB) = 20·log10(d km) + 20·log10(f MHz) + 32,44 → d = 10^((L − 20·log10 f − 32,44)/20)
-		var km=Math.pow(10,(util-20*Math.log10(mhz)-32.44)/20);
+		var km=Math.pow(10,(util-rauEspacioLibreDb(1,mhz))/20); // d tal que la pérdida en espacio libre = util
 		var r60=0.6*0.5*Math.sqrt(299.792458/mhz*km*1000);
 		poner('lora-toa', ms(tuyo));
 		poner('lora-dist', (km>=10?Math.round(km):coma(km,1))+' km');
@@ -5208,6 +5261,22 @@ rauOn('az-calc','click',function(){
 		poner('lora-sens', coma(sens,1)+' dBm');
 		poner('lora-mapl', coma(presupuesto,1)+' dB ('+coma(util,1)+' dB con el margen)');
 		poner('lora-fresnel', Math.ceil(r60)+' m a mitad de camino');
+		// Carga del canal: cada mensaje de canal ocupa el aire el tiempo de todas sus retransmisiones
+		// (inundación en una cadena de «saltos» repetidores). MeshCore escucha antes de transmitir
+		// (Dispatcher::checkSend), pero dos equipos que no se oyen entre sí, por ejemplo a lados opuestos
+		// de un cerro, chocan igual en el repetidor: ese caso se comporta como ALOHA puro, cuyo tráfico útil
+		// máximo es 1/(2e) ≈ 18 % del canal. Se usa como referencia, no como límite exacto.
+		var usuarios=Math.max(0,n('lora-usuarios',0)), mph=Math.max(0,n('lora-mph',0));
+		var carga=usuarios*mph*total/3600000*100; // % del tiempo
+		var ALOHA=100/(2*Math.E);
+		var cargaEl=document.getElementById('lora-carga');
+		cargaEl.textContent=(carga<10?coma(carga,1):Math.round(carga))+' %';
+		cargaEl.className='shrink-0 font-mono font-semibold '+(carga<ALOHA/2?'text-emerald-400':carga<ALOHA?'text-amber-400':'text-rose-400');
+		poner('lora-carga-nota', (carga<ALOHA/2
+			? 'Holgado: '
+			: carga<ALOHA ? 'Se acerca al límite: empiezan las esperas y algunos mensajes chocan. '
+			: 'Saturado: con esta carga muchos mensajes se pierden. Menos saltos, mensajes más cortos o un ajuste más rápido (SF más bajo) ayudan. ')
+			+usuarios+' usuarios × '+mph+' mensajes por hora ocupan el '+coma(carga,1)+' % del tiempo. Como referencia, cuando los equipos no se oyen entre sí, el canal entrega como máximo un '+Math.round(ALOHA)+' % de tráfico útil (modelo ALOHA).');
 		var aviso=document.getElementById('lora-aviso');
 		var avisos=[];
 		if(cortado) avisos.push('El nombre más el texto pasan de 160 bytes: MeshCore corta el mensaje ahí.');
@@ -5217,6 +5286,99 @@ rauOn('az-calc','click',function(){
 	}
 	IDS.forEach(function(id){ rauOn(id, id==='lora-sf'||id==='lora-bw'||id==='lora-cr'?'change':'input', calcular); });
 	rauOn('lora-colombia','click',function(){ Object.keys(AJUSTE_LORA_CO).forEach(function(id){ document.getElementById(id).value=AJUSTE_LORA_CO[id]; }); calcular(); });
+	calcular();
+})();
+
+/* ── CANAL MESHCORE POR QR ──
+   Formato de docs/qr_codes.md del firmware: meshcore://channel/add?name=…&secret=<32 hex>.
+   Canal público: clave fija documentada (docs/companion_protocol.md, «Channel Types»).
+   Canal por tema: los primeros 16 bytes de sha256("#nombre"); comprobado con el ejemplo de la
+   documentación, #test → 9cd8fcf22a47333b591d96a2b848b73f. */
+(function(){
+	var tipo=document.getElementById('qr-tipo');
+	if(!tipo) return;
+	var CLAVE_PUBLICA='8b3387e9c5cdea6ac9e5edbaa115cd72';
+	var nombreEl=document.getElementById('qr-nombre'), estado=document.getElementById('qr-estado'), caja=document.getElementById('qr-codigo');
+	var copiar=document.getElementById('qr-copiar'), enlace='', turno=0;
+	function cargarQR(){
+		if(window.qrcode) return Promise.resolve();
+		return new Promise(function(ok, mal){ var s=document.createElement('script'); s.src=<?php echo wp_json_encode( get_template_directory_uri() . '/assets/vendor/qrcode/qrcode.js?ver=1.4.4' ); ?>; s.onload=ok; s.onerror=mal; document.head.appendChild(s); });
+	}
+	function hex(buf){ return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }
+	function vaciar(msg){ caja.innerHTML=''; document.getElementById('qr-clave').textContent='—'; estado.textContent=msg; enlace=''; copiar.disabled=true; }
+	function pintar(){
+		var mio=++turno, publico=tipo.value==='publico';
+		document.getElementById('qr-tema-campo').classList.toggle('hidden', publico);
+		var nombre=publico?'Public':nombreEl.value.trim();
+		if(!publico){
+			if(nombre && nombre.charAt(0)!=='#') nombre='#'+nombre;
+			if(nombre.length<2){ vaciar('Escribe el nombre del canal.'); return; }
+			if(/\s/.test(nombre)){ vaciar('El nombre no puede llevar espacios.'); return; }
+			if(!(window.crypto && crypto.subtle)){ vaciar('Este navegador no puede calcular la clave (necesita una conexión segura).'); return; }
+		}
+		var clave=publico?Promise.resolve(CLAVE_PUBLICA):crypto.subtle.digest('SHA-256', new TextEncoder().encode(nombre)).then(function(b){ return hex(b).slice(0,32); });
+		Promise.all([clave, cargarQR()]).then(function(r){
+			if(mio!==turno) return;
+			enlace='meshcore://channel/add?name='+encodeURIComponent(nombre)+'&secret='+r[0];
+			var q=window.qrcode(0,'M'); q.addData(enlace); q.make();
+			caja.innerHTML=q.createSvgTag({cellSize:4, margin:2, scalable:true});
+			var svg=caja.querySelector('svg'); if(svg){ svg.setAttribute('width','100%'); svg.removeAttribute('height'); }
+			document.getElementById('qr-clave').textContent=r[0];
+			estado.textContent='Escanéalo desde la app de MeshCore para agregar '+(publico?'el canal público':'el canal '+nombre)+'.';
+			copiar.disabled=false; copiar.textContent='Copiar el enlace';
+		}).catch(function(e){ rauErr(e); if(mio===turno) vaciar('No se pudo generar el código. Recarga la página e intenta de nuevo.'); });
+	}
+	rauOn('qr-tipo','change',pintar);
+	rauOn('qr-nombre','input',pintar);
+	rauOn('qr-copiar','click',function(){
+		if(!enlace || !navigator.clipboard) return;
+		navigator.clipboard.writeText(enlace).then(function(){ copiar.textContent='Copiado ✓'; }).catch(function(){});
+	});
+	vaciar('Escribe el nombre del canal.');
+})();
+
+/* ── ENERGÍA PARA UN REPETIDOR SOLAR ──
+   Regla de meshcorelearning.org/powering-your-repeater: panel ≈ energía diaria × 1,5 a 2 ÷ horas de sol
+   pico; batería para los días sin sol. Las horas de sol pico son la irradiación media diaria en kWh/m²
+   (1 kW/m² durante una hora = una hora de sol pico). Se toma el mes menos soleado de la climatología de
+   NASA POWER (ALLSKY_SFC_SW_DWN), que acepta consultas desde el navegador. */
+(function(){
+	if(!document.getElementById('sol-ma')) return;
+	function n(id){ var x=parseFloat(document.getElementById(id).value); return isFinite(x)&&x>0?x:0; }
+	function coma(x,d){ return x.toFixed(d).replace('.',','); }
+	function calcular(){
+		var ma=n('sol-ma'), v=n('sol-v'), dias=n('sol-dias'), hsp=n('sol-hsp');
+		var wh=ma/1000*v*24, util=wh*dias;
+		document.getElementById('sol-wh').textContent=coma(wh,2)+' Wh';
+		document.getElementById('sol-bat').textContent=(util<10?coma(util,1):Math.round(util))+' Wh';
+		document.getElementById('sol-mah').textContent=v?Math.round(util/v*1000)+' mAh a '+coma(v,1)+' V':'—';
+		document.getElementById('sol-panel').textContent=hsp?coma(wh*1.5/hsp,1)+'–'+coma(wh*2/hsp,1)+' W':'—';
+	}
+	['sol-ma','sol-v','sol-dias','sol-hsp'].forEach(function(id){ rauOn(id,'input',calcular); });
+	var MESES={JAN:'enero',FEB:'febrero',MAR:'marzo',APR:'abril',MAY:'mayo',JUN:'junio',JUL:'julio',AUG:'agosto',SEP:'septiembre',OCT:'octubre',NOV:'noviembre',DEC:'diciembre'};
+	function consultar(lat,lon,donde){
+		var fuente=document.getElementById('sol-fuente');
+		fuente.textContent='Consultando NASA POWER…';
+		fetch('https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=ALLSKY_SFC_SW_DWN&community=RE&latitude='+lat.toFixed(3)+'&longitude='+lon.toFixed(3)+'&format=JSON')
+			.then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+			.then(function(j){
+				var m=j.properties.parameter.ALLSKY_SFC_SW_DWN, peor=null;
+				Object.keys(MESES).forEach(function(k){ if(typeof m[k]==='number' && m[k]>0 && (!peor || m[k]<m[peor])) peor=k; });
+				if(!peor) throw new Error('sin datos');
+				document.getElementById('sol-hsp').value=m[peor].toFixed(1);
+				fuente.textContent=coma(m[peor],1)+' h: '+donde+' en su mes menos soleado ('+MESES[peor]+'), según el promedio de NASA POWER.';
+				calcular();
+			})
+			.catch(function(e){ rauErr(e); fuente.textContent='No se pudo consultar NASA POWER. Escribe las horas de sol pico a mano.'; });
+	}
+	rauOn('sol-ubicar','click',function(){
+		var loc=''; try { loc=String((JSON.parse(localStorage.getItem('rau_estacion')||'{}')||{}).locator||''); } catch(e){}
+		var c=/^[A-Ra-r]{2}\d{2}/.test(loc)?rauGridACoords(loc):null;
+		if(c){ consultar(c.lat,c.lng,'tu estación ('+loc.toUpperCase()+')'); return; }
+		if(!navigator.geolocation){ document.getElementById('sol-fuente').textContent='Tu navegador no da la ubicación. Escribe las horas de sol pico a mano.'; return; }
+		navigator.geolocation.getCurrentPosition(function(p){ consultar(p.coords.latitude,p.coords.longitude,'tu ubicación'); },
+			function(){ document.getElementById('sol-fuente').textContent='Sin permiso de ubicación. Escribe las horas de sol pico a mano.'; }, {timeout:10000});
+	});
 	calcular();
 })();
 

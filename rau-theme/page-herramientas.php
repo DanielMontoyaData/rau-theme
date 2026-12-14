@@ -1870,6 +1870,15 @@ $cat_icons = [
 					</div>
 				</div>
 
+				<?php // 19.77.0: planificador LoRa. Con el perfil ya calculado, estima la señal que llega con la pérdida del obstáculo peor. ?>
+				<details id="ter-lora" class="mb-4 rounded-xl border border-border/70 p-4">
+					<summary class="cursor-pointer text-sm font-semibold">¿Cierra un enlace LoRa (MeshCore)?</summary>
+					<p class="mt-2 text-xs text-muted-foreground">Con esto abierto, el perfil también calcula la señal que llega y si alcanza para la sensibilidad del ajuste elegido. <button type="button" id="ter-lora-co" class="text-primary hover:underline">Usar 915,8 MHz y el ajuste de Colombia</button></p>
+					<div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+						<div><label for="ter-ptx" class="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">Potencia (dBm)</label><input type="number" id="ter-ptx" value="22" min="0" max="30" step="1" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"></div><div><label for="ter-gtx" class="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">Ganancia TX (dBi)</label><input type="number" id="ter-gtx" value="2" min="-5" max="15" step="0.5" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"></div><div><label for="ter-grx" class="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">Ganancia RX (dBi)</label><input type="number" id="ter-grx" value="2" min="-5" max="15" step="0.5" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"></div><div><label for="ter-perd" class="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">Cables (dB)</label><input type="number" id="ter-perd" value="1" min="0" max="20" step="0.5" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"></div><div><label for="ter-sf" class="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">Spreading factor</label><select id="ter-sf" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"><option value="7">SF7</option><option value="8">SF8</option><option value="9">SF9</option><option value="10" selected>SF10</option><option value="11">SF11</option><option value="12">SF12</option></select></div><div><label for="ter-bw" class="mb-1 block font-mono text-[10px] uppercase text-muted-foreground">Ancho de banda</label><select id="ter-bw" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"><option value="62.5">62,5 kHz</option><option value="125">125 kHz</option><option value="250" selected>250 kHz</option><option value="500">500 kHz</option></select></div>
+					</div>
+				</details>
+
 				<button type="button" id="ter-calcular" class="mb-4 rounded-lg bg-primary px-5 py-2.5 font-mono text-sm font-semibold text-primary-foreground hover:bg-primary/90">Trazar perfil</button>
 
 				<div id="ter-estado" class="mb-4 hidden rounded-lg border px-4 py-3 text-sm"></div>
@@ -1879,6 +1888,7 @@ $cat_icons = [
 						<svg id="ter-grafico" viewBox="0 0 800 300" class="h-auto w-full" role="img" aria-label="Perfil de elevación del terreno entre los dos puntos"></svg>
 					</div>
 					<div id="ter-datos" class="grid gap-3 font-mono text-xs sm:grid-cols-4"></div>
+					<div id="ter-lora-res" class="hidden rounded-xl border p-5"></div>
 				</div>
 
 				<p class="mt-4 text-xs text-muted-foreground">Las elevaciones las consulta tu navegador a la API pública de Open-Meteo, que usa el modelo digital de terreno de Copernicus (resolución de unos 90 m). Ese modelo describe el suelo desnudo: no incluye edificios ni vegetación, así que en ciudad el despeje real puede ser peor que el que se ve aquí. El cálculo usa radio terrestre efectivo 4/3, que es la refracción atmosférica estándar en VHF y UHF.</p>
@@ -2312,6 +2322,16 @@ END-OF-LOG:" class="w-full rounded-md border border-input bg-background p-3 font
 					<div class="rounded-xl border border-border/70 p-4"><p class="font-semibold">🗂 Room server</p><p class="mt-1 text-sm text-muted-foreground">Una cartelera de mensajes: guarda lo que se publica para que lo lea quien se conecte después.</p></div>
 				</div>
 
+				<h3 class="mb-3 mt-8 font-display text-lg font-semibold">MeshCore y Meshtastic no son lo mismo</h3>
+				<p class="mb-3 max-w-3xl text-sm text-muted-foreground">Los dos usan las mismas placas LoRa y se confunden a menudo, pero no se entienden entre sí: una red de Meshtastic y una de MeshCore en la misma ciudad son dos redes separadas.</p>
+				<div class="overflow-x-auto rounded-xl border border-border/70">
+					<table class="w-full text-sm" style="min-width:36rem">
+						<thead><tr class="border-b border-border/70 bg-background/60"><th scope="col" class="px-3 py-2 text-left font-mono text-[11px] uppercase tracking-wider text-muted-foreground"><span class="sr-only">Aspecto</span></th><th scope="col" class="px-3 py-2 text-left font-mono text-[11px] uppercase tracking-wider text-muted-foreground">MeshCore</th><th scope="col" class="px-3 py-2 text-left font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Meshtastic</th></tr></thead>
+						<tbody class="divide-y divide-border/50"><tr><th scope="row" style="vertical-align:top" class="px-3 py-2 text-left font-semibold">¿Se comunican entre sí?</th><td style="vertical-align:top" class="px-3 py-2 text-muted-foreground">No: son protocolos distintos. Un equipo MeshCore solo habla con equipos MeshCore, aunque la placa sea la misma.</td><td style="vertical-align:top" class="px-3 py-2 text-muted-foreground">No con MeshCore.</td></tr><tr><th scope="row" style="vertical-align:top" class="px-3 py-2 text-left font-semibold">¿Quién retransmite?</th><td style="vertical-align:top" class="px-3 py-2 text-muted-foreground">Solo los repetidores (y los room servers). Los equipos personales no retransmiten.</td><td style="vertical-align:top" class="px-3 py-2 text-muted-foreground">Por defecto también los equipos personales (rol «Client»).</td></tr><tr><th scope="row" style="vertical-align:top" class="px-3 py-2 text-left font-semibold">Mensajes directos</th><td style="vertical-align:top" class="px-3 py-2 text-muted-foreground">Se envían por inundación la primera vez; después siguen la ruta aprendida, por los repetidores que la llevaron.</td><td style="vertical-align:top" class="px-3 py-2 text-muted-foreground">Inundación administrada para descubrir la ruta y después envío por el siguiente salto.</td></tr><tr><th scope="row" style="vertical-align:top" class="px-3 py-2 text-left font-semibold">Mensajes de canal</th><td style="vertical-align:top" class="px-3 py-2 text-muted-foreground">Por inundación.</td><td style="vertical-align:top" class="px-3 py-2 text-muted-foreground">Por inundación.</td></tr><tr><th scope="row" style="vertical-align:top" class="px-3 py-2 text-left font-semibold">Saltos</th><td style="vertical-align:top" class="px-3 py-2 text-muted-foreground">Hasta 63 en el formato del paquete; cada repetidor puede limitarlo.</td><td style="vertical-align:top" class="px-3 py-2 text-muted-foreground">3 por defecto, máximo 7.</td></tr><tr><th scope="row" style="vertical-align:top" class="px-3 py-2 text-left font-semibold">Telemetría</th><td style="vertical-align:top" class="px-3 py-2 text-muted-foreground">Ninguna por defecto, salvo el anuncio de cada repetidor (cada 24 h).</td><td style="vertical-align:top" class="px-3 py-2 text-muted-foreground">Envía más datos por defecto.</td></tr></tbody>
+					</table>
+				</div>
+				<p class="mt-2 text-xs text-muted-foreground">Fuentes: <a href="https://github.com/meshcore-dev/MeshCore/blob/main/docs/faq.md" target="_blank" rel="noopener" class="text-primary hover:underline">preguntas frecuentes de MeshCore ↗</a>, su documentación del formato de paquete y la <a href="https://www.austinmesh.org/learn/meshcore-vs-meshtastic" target="_blank" rel="noopener" class="text-primary hover:underline">comparación de Austin Mesh ↗</a> (revisada por ellos el 9 de julio de 2026; es una comunidad que eligió MeshCore).</p>
+
 				<h3 class="mb-3 mt-8 font-display text-lg font-semibold">Cómo empezar</h3>
 				<ol class="space-y-2 pl-6 text-sm" style="list-style:decimal">
 					<li><strong>Consigue una placa LoRa de 915 MHz</strong> compatible con MeshCore; el instalador muestra la lista. Una de 868 MHz no sirve aquí.</li>
@@ -2321,6 +2341,27 @@ END-OF-LOG:" class="w-full rounded-md border border-input bg-background p-3 font
 					<li><strong>Para un repetidor o un room server</strong>, instala ese tipo de firmware y configúralo por USB en <a href="https://config.meshcore.io/" target="_blank" rel="noopener" class="text-primary hover:underline">config.meshcore.io ↗</a>.</li>
 				</ol>
 
+
+				<h3 id="canal-qr" class="mb-1 mt-8 font-display text-lg font-semibold">Comparte un canal con un código QR</h3>
+				<p class="mb-4 max-w-3xl text-sm text-muted-foreground">Quien lo escanee con la app de MeshCore agrega el canal sin escribir claves. Es el formato <code class="font-mono text-xs">meshcore://channel/add</code> de la documentación oficial.</p>
+				<div class="grid gap-6 lg:grid-cols-2">
+					<div class="space-y-4">
+						<div><label for="qr-tipo" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Canal</label><select id="qr-tipo" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"><option value="publico">Canal público</option><option value="tema" selected>Canal por tema (#nombre)</option></select></div>
+						<div id="qr-tema-campo"><label for="qr-nombre" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Nombre del canal</label><input type="text" id="qr-nombre" value="#" maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						<p class="text-xs text-muted-foreground">La clave de un canal por tema sale del nombre (los primeros 16 bytes del SHA-256 de «#nombre»), así que cualquiera que sepa el nombre puede leerlo: no es un canal privado. El nombre tiene que escribirse exactamente igual, con las mismas mayúsculas y minúsculas.</p>
+					</div>
+					<div class="rounded-xl border border-border/70 bg-background p-5">
+						<div id="qr-codigo" class="mx-auto w-64 rounded-lg bg-white p-2" style="max-width:100%" aria-hidden="true"></div>
+						<p id="qr-estado" class="mt-3 text-center text-sm text-muted-foreground">Escribe el nombre del canal.</p>
+						<p class="mt-3 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Clave</p>
+						<p id="qr-clave" class="break-all font-mono text-xs">—</p>
+						<button type="button" id="qr-copiar" class="mt-3 text-xs text-primary hover:underline" disabled>Copiar el enlace</button>
+					</div>
+				</div>
+				<div class="mt-6 rounded-xl border border-border/70 p-4 text-sm">
+					<p class="font-semibold">¿Participas en la malla del club por MeshCore?</p>
+					<p class="mt-1 text-muted-foreground">Repórtate en el <a href="<?php echo esc_url( add_query_arg( 'medio', 'meshcore', home_url( '/check-in-de-malla/' ) ) ); ?>" class="text-primary hover:underline">check-in de la malla</a> eligiendo «MeshCore» como medio. Así se ve cuántos llegan por la red LoRa, que es lo que importa saber antes de una emergencia.</p>
+				</div>
 
 				<h3 id="calculadora-lora" class="mb-1 mt-8 font-display text-lg font-semibold">Calculadora de enlace LoRa</h3>
 				<p class="mb-4 max-w-3xl text-sm text-muted-foreground">Cuánto dura en el aire un mensaje de canal y hasta dónde llegaría con línea de vista despejada. Usa las mismas cuentas que el firmware de MeshCore (preámbulo de 16 símbolos de SF9 a SF12 y de 32 en SF7 y SF8).</p>
@@ -2348,6 +2389,11 @@ END-OF-LOG:" class="w-full rounded-md border border-input bg-background p-3 font
 						<div><label for="lora-perd" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Cables (dB)</label><input type="number" id="lora-perd" value="1" min="0" max="20" step="0.5" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
 						<div><label for="lora-margen" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Margen (dB)</label><input type="number" id="lora-margen" value="10" min="0" max="30" step="1" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
 						</div>
+						<p class="font-mono text-[11px] uppercase tracking-wider text-primary">Uso de la red</p>
+						<div class="grid grid-cols-2 gap-3">
+						<div><label for="lora-usuarios" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Usuarios activos</label><input type="number" id="lora-usuarios" value="10" min="1" max="2000" step="1" inputmode="numeric" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						<div><label for="lora-mph" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Mensajes por hora c/u</label><input type="number" id="lora-mph" value="4" min="0" max="600" step="1" inputmode="numeric" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						</div>
 					</div>
 					<div>
 						<div class="rounded-xl border border-border/70 bg-background p-5" aria-live="polite">
@@ -2362,7 +2408,9 @@ END-OF-LOG:" class="w-full rounded-md border border-input bg-background p-3 font
 								<div class="flex justify-between gap-3"><span>Sensibilidad estimada</span><span id="lora-sens" class="shrink-0 font-mono">—</span></div>
 								<div class="flex justify-between gap-3"><span>Pérdida que aguanta el enlace</span><span id="lora-mapl" class="shrink-0 font-mono">—</span></div>
 								<div class="flex justify-between gap-3"><span>Zona de Fresnel libre necesaria (60 %)</span><span id="lora-fresnel" class="shrink-0 font-mono">—</span></div>
+								<div class="flex justify-between gap-3"><span>Canal ocupado por toda la red</span><span id="lora-carga" class="shrink-0 font-mono font-semibold">—</span></div>
 							</div>
+							<p id="lora-carga-nota" class="mt-3 text-xs text-muted-foreground"></p>
 							<p id="lora-aviso" class="mt-3 hidden text-xs text-amber-400"></p>
 						</div>
 						<p class="mt-3 text-xs text-muted-foreground">El alcance es el de espacio libre: antenas que se ven y nada en la zona de Fresnel. En la práctica, con cerros, edificios o árboles de por medio, es mucho menor; revisa el <a href="<?php echo esc_url( home_url( '/herramientas/terreno/' ) ); ?>" class="text-primary hover:underline">Perfil de Terreno</a>. La sensibilidad sale de la fórmula de Semtech con una figura de ruido de 6 dB. El tamaño cuenta un mensaje del canal público: cabecera, un byte por repetidor y el texto «nombre: mensaje» cifrado en bloques de 16 bytes.</p>
@@ -2371,10 +2419,34 @@ END-OF-LOG:" class="w-full rounded-md border border-input bg-background p-3 font
 
 				<h3 class="mb-3 mt-8 font-display text-lg font-semibold">Antes de instalar un repetidor</h3>
 				<ul class="list-disc space-y-2 pl-6 text-sm">
-					<li>Revisa la línea de vista con el <a href="<?php echo esc_url( home_url( '/herramientas/terreno/' ) ); ?>" class="text-primary hover:underline">Perfil de Terreno</a>: en 915 MHz un cerro o un edificio de por medio corta el enlace.</li>
+					<li>Revisa el enlace con el <a href="<?php echo esc_url( add_query_arg( 'lora', '1', home_url( '/herramientas/terreno/' ) ) ); ?>" class="text-primary hover:underline">Perfil de Terreno en modo LoRa</a>: marca dos puntos y te dice si hay línea de vista y si la señal alcanza. En 915 MHz un cerro o un edificio de por medio corta el enlace.</li>
 					<li>Mira en el mapa qué repetidores hay cerca: uno nuevo sirve más donde hoy no llega ninguno.</li>
 					<li>Usa una antena exterior de 915 MHz y energía estable (panel solar y batería si el sitio no tiene red).</li>
 				</ul>
+
+				<h3 id="energia-solar" class="mb-1 mt-8 font-display text-lg font-semibold">Energía para un repetidor solar</h3>
+				<p class="mb-4 max-w-3xl text-sm text-muted-foreground">Cuánta batería y cuánto panel necesita un repetidor que no tiene red eléctrica. El consumo depende de la placa, del firmware y del tráfico: lo mejor es medir el tuyo con un medidor USB durante un día.</p>
+				<div class="grid gap-6 lg:grid-cols-2">
+					<div class="grid grid-cols-2 gap-3" style="align-self:start">
+						<div><label for="sol-ma" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Consumo promedio (mA)</label><input type="number" id="sol-ma" value="25" min="0.5" max="2000" step="0.5" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						<div><label for="sol-v" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Tensión batería (V)</label><input type="number" id="sol-v" value="3.7" min="1" max="24" step="0.1" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						<div><label for="sol-dias" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Días sin sol</label><input type="number" id="sol-dias" value="3" min="1" max="14" step="1" inputmode="numeric" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						<div><label for="sol-hsp" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Horas de sol pico</label><input type="number" id="sol-hsp" value="4.4" min="0.5" max="9" step="0.1" inputmode="decimal" class="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"></div>
+						<button type="button" id="sol-ubicar" class="col-span-2 text-xs text-primary hover:underline" style="justify-self:start">📍 Usar el sol de mi ubicación (NASA POWER)</button>
+						<p id="sol-fuente" class="col-span-2 text-xs text-muted-foreground">4,4 h: Medellín en su mes menos soleado (noviembre), según el promedio de NASA POWER.</p>
+					</div>
+					<div class="rounded-xl border border-border/70 bg-background p-5" aria-live="polite">
+						<div class="grid grid-cols-2 gap-3">
+							<div class="rounded-lg border border-border/50 px-3 py-2.5 text-center"><p class="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Batería útil</p><p id="sol-bat" class="font-mono text-2xl font-bold text-primary">—</p></div>
+							<div class="rounded-lg border border-border/50 px-3 py-2.5 text-center"><p class="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Panel</p><p id="sol-panel" class="whitespace-nowrap font-mono text-xl font-bold text-foreground" style="line-height:2rem">—</p></div>
+						</div>
+						<div class="mt-4 space-y-1.5 text-xs text-muted-foreground">
+							<div class="flex justify-between gap-3"><span>Energía por día</span><span id="sol-wh" class="shrink-0 font-mono">—</span></div>
+							<div class="flex justify-between gap-3"><span>Batería útil en mAh</span><span id="sol-mah" class="shrink-0 font-mono">—</span></div>
+						</div>
+						<p class="mt-3 text-xs text-muted-foreground">Panel = energía diaria × 1,5 a 2 ÷ horas de sol pico; la batería cubre los días sin sol. Es la regla de la guía <a href="https://meshcorelearning.org/powering-your-repeater/" target="_blank" rel="noopener" class="text-primary hover:underline">Powering your repeater ↗</a>, que estima entre 15 y 40 mA de promedio para placas tipo RAK4631; no cita de dónde salen esas cifras. Elige una batería con más capacidad nominal que la útil, para no descargarla por completo.</p>
+					</div>
+				</div>
 
 				<div class="mt-8 rounded-xl border border-amber-400/40 bg-amber-400/5 p-4 text-sm">
 					<p class="font-semibold text-amber-400">Sobre la banda en Colombia</p>

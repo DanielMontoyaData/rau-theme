@@ -6,7 +6,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'RAU_THEME_VERSION', '19.76.0' );
+define( 'RAU_THEME_VERSION', '19.77.0' );
 
 require get_template_directory() . '/inc/nav-walker.php';
 require get_template_directory() . '/inc/default-logo.php';
@@ -1784,6 +1784,7 @@ function rau_checkin_handle() {
 	$ciudad     = sanitize_text_field( wp_unslash( $_POST['ciudad'] ?? '' ) );
 	$comentario = sanitize_text_field( wp_unslash( $_POST['comentario'] ?? '' ) );
 	$grid       = strtoupper( sanitize_text_field( wp_unslash( $_POST['grid'] ?? '' ) ) );
+	$medio      = 'meshcore' === ( $_POST['medio'] ?? '' ) ? 'meshcore' : 'fm';
 	$nombre     = mb_substr( $nombre, 0, 60 );
 	$ciudad     = mb_substr( $ciudad, 0, 60 );
 	$comentario = mb_substr( $comentario, 0, 200 );
@@ -1823,6 +1824,7 @@ function rau_checkin_handle() {
 			'ciudad'     => $ciudad,
 			'comentario' => $comentario,
 			'grid'       => $grid,
+			'medio'      => $medio,
 			'fecha'      => $hoy,
 			'hora'       => current_time( 'H:i' ),
 		),

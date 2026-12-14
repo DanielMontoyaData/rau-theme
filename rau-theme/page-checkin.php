@@ -172,6 +172,14 @@ $total_hoy = (int) $checkins_hoy->found_posts;
 							<input type="text" id="ci-comentario" name="comentario" maxlength="200" placeholder="Señal, equipo…"
 								class="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors">
 						</div>
+						<div>
+							<?php // 19.77.0: quien participa por la red MeshCore se reporta igual, marcando el medio. ?>
+							<label for="ci-medio" class="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Medio</label>
+							<select id="ci-medio" name="medio" class="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors">
+								<option value="fm">Repetidora / radio</option>
+								<option value="meshcore"<?php selected( isset( $_GET['medio'] ) && 'meshcore' === $_GET['medio'] ); ?>>MeshCore (LoRa)</option>
+							</select>
+						</div>
 					</div>
 
 					<button type="submit"
@@ -220,6 +228,7 @@ $total_hoy = (int) $checkins_hoy->found_posts;
 					$ciudad      = $m['ciudad'][0] ?? '';
 					$hora        = $m['hora'][0] ?? '';
 					$comentario  = $m['comentario'][0] ?? '';
+					$por_mesh    = 'meshcore' === ( $m['medio'][0] ?? '' );
 					// Color avatar basado en inicial del indicativo
 					$colores = ['hsl(193,85%,27%)','hsl(160,60%,30%)','hsl(262,60%,40%)','hsl(350,75%,45%)','hsl(30,80%,40%)'];
 					$color_idx = ord( $indicativo[0] ?? 'A' ) % count($colores);
@@ -237,6 +246,7 @@ $total_hoy = (int) $checkins_hoy->found_posts;
 							<?php echo esc_html( $inicial ); ?>
 						</div>
 						<span class="font-mono text-sm font-bold text-primary"><?php echo esc_html( $indicativo ); ?></span>
+						<?php if ( $por_mesh ) : ?><span class="rounded-full border border-border/70 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">MeshCore</span><?php endif; ?>
 					</div>
 					<!-- Nombre -->
 					<div class="col-span-3 text-sm font-medium text-foreground truncate"><?php echo esc_html( $nombre ); ?></div>

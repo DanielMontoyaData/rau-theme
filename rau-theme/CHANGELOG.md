@@ -264,6 +264,39 @@ los detecta todos. Ver `bin/README.md`.
 
 ---
 
+## 19.77.0 — MeshCore: planificador con terreno, QR de canales, saturación, energía solar y malla
+
+- **Perfil de Terreno, apartado «¿Cierra un enlace LoRa (MeshCore)?»** (se abre solo con
+  `/herramientas/terreno/?lora=1`, enlazado desde MeshCore).
+  - Con el perfil ya trazado, estima la señal que llega restando la pérdida en espacio libre y la del
+    obstáculo peor, con el modelo de filo de cuchillo de ITU-R P.526. La fórmula se comprobó en J(0) = 6,0 dB
+    y J(1) = 13,9 dB.
+  - La compara con la sensibilidad del SF y el ancho de banda: cierra con margen (≥ 10 dB), justo o no cierra.
+  - Dice que es optimista: cuenta un solo obstáculo y el suelo desnudo.
+- **Funciones LoRa compartidas** al inicio de `herramientas-scripts.php` (`rauLoraTiempoAire`,
+  `rauLoraSensibilidad`, `rauEspacioLibreDb`). Las usan la calculadora y el Perfil de Terreno.
+- **QR de canal** en MeshCore, con el formato `meshcore://channel/add` de `docs/qr_codes.md` del firmware.
+  - Canal público: clave documentada.
+  - Canal por tema: clave = primeros 16 bytes de SHA-256 de «#nombre», comprobada con el ejemplo de la
+    documentación (#test → 9cd8fcf2…).
+  - Avisa que un canal por tema no es privado.
+- **Saturación de la red** en la calculadora LoRa: usuarios × mensajes por hora × tiempo en el aire de
+  todas las retransmisiones. La referencia es el máximo de ALOHA, 1/(2e) ≈ 18 %, que aplica a equipos que no
+  se oyen entre sí, aunque el firmware escuche antes de transmitir (`Dispatcher::checkSend`).
+- **Energía para un repetidor solar.**
+  - Regla de meshcorelearning.org: panel = energía diaria × 1,5–2 ÷ horas de sol pico; batería para los
+    días sin sol. Esa guía no cita sus fuentes, y la herramienta lo dice.
+  - El consumo es un dato que pone el usuario; por defecto 25 mA, dentro del rango de 15–40 mA que da la guía.
+  - Las horas de sol pico salen del mes menos soleado de la climatología de NASA POWER, consultada desde el
+    navegador. Por defecto: Medellín, 4,4 h (noviembre).
+- **MeshCore y Meshtastic**: tabla comparativa con las preguntas frecuentes de MeshCore, su formato de
+  paquete y la comparación de Austin Mesh (revisada el 9 jul 2026). Glosario: 8 términos nuevos (LoRa,
+  MeshCore, Meshtastic, SF, tiempo en el aire, advert, room server, inundación).
+- **Check-in de malla**: campo «Medio» (Repetidora / radio o MeshCore), guardado en el meta `medio`. Se
+  muestra como etiqueta en la lista; `?medio=meshcore` lo preselecciona.
+
+---
+
 ## 19.76.0 — MeshCore: calculadora de enlace LoRa, nodos del club y 915 MHz en Cobertura; Azimuth, Cobertura y Pasadas vuelven a calcular
 
 - **Corregido en producción:** Azimuth, Cobertura de Repetidor y Predicción de Pasadas fallaban al calcular
