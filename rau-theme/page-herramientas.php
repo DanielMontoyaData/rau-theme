@@ -2264,8 +2264,58 @@ END-OF-LOG:" class="w-full rounded-md border border-input bg-background p-3 font
 <?php endif; ?>
 
 
+		<!-- MESHCORE EN COLOMBIA (19.75.0) -->
+<?php if ( rau_herr_mostrar( 'meshcore' ) ) : ?>
+		<div id="panel-meshcore" role="region" aria-label="<?php echo esc_attr( rau_tool_label( 'meshcore' ) ); ?>" class="rau-panel" style="display:none">
+			<div class="rounded-2xl border border-border/70 bg-card p-5 sm:p-8">
+				<p class="mb-1 font-mono text-xs uppercase tracking-[0.25em] text-primary">Red en malla LoRa · sin internet</p>
+				<h2 class="mb-2 font-display text-2xl font-bold">MeshCore en Colombia</h2>
+				<p class="mb-5 max-w-3xl text-sm text-muted-foreground">MeshCore es un sistema libre para enviar mensajes de texto por radio LoRa, de equipo en equipo, sin internet ni red celular. Los repetidores retransmiten los mensajes y extienden el alcance: con buenos sitios en cerros se cubren decenas de kilómetros. No reemplaza al radio de VHF o HF, pero lo complementa bien en una emergencia.</p>
 
+				<?php // El mapa oficial permite insertarse con lat/lon/zoom (blog.meshcore.io, 4 abr 2026). Carga al abrir la herramienta. ?>
+				<div class="overflow-hidden rounded-xl border border-border/70" style="height:clamp(22rem,60vw,36rem)">
+					<iframe data-src="https://map.meshcore.io/?lat=4.6&amp;lon=-74.3&amp;zoom=5" title="Mapa de nodos MeshCore en Colombia (map.meshcore.io)" loading="lazy" class="h-full w-full border-0" allow="geolocation"></iframe>
+				</div>
+				<p class="mt-2 text-xs text-muted-foreground">Mapa oficial de MeshCore con los repetidores y equipos que la comunidad ha reportado; puede haber más funcionando que no aparecen. En el mapa completo puedes estimar la cobertura de un repetidor y trazar el perfil entre dos puntos. <a href="https://map.meshcore.io/?lat=4.6&amp;lon=-74.3&amp;zoom=6" target="_blank" rel="noopener" class="text-primary hover:underline">Abrir el mapa completo ↗</a></p>
 
+				<div class="mt-6 rounded-xl border border-primary/40 bg-primary/5 p-4">
+					<p class="mb-1 font-mono text-xs uppercase tracking-wider text-primary">Configuración de radio que usa la comunidad en Colombia</p>
+					<p class="font-mono text-lg font-bold">915,800 MHz · SF10 · BW 250 kHz · CR 5</p>
+					<p class="mt-1 text-sm text-muted-foreground">En la app es el ajuste sugerido «Australia». El 14 de diciembre de 2026 había 30 nodos colombianos en el mapa (24 repetidores y 6 equipos personales) y 27 usaban esta configuración. Dos equipos con configuraciones distintas no se oyen entre sí, aunque estén al lado.</p>
+				</div>
+
+				<h3 class="mb-3 mt-8 font-display text-lg font-semibold">Los tres tipos de equipo</h3>
+				<div class="grid gap-3 sm:grid-cols-3">
+					<div class="rounded-xl border border-border/70 p-4"><p class="font-semibold">📱 Companion</p><p class="mt-1 text-sm text-muted-foreground">El equipo que llevas contigo. Se conecta al celular por Bluetooth (o por USB o Wi-Fi) y desde la app escribes los mensajes. No retransmite a otros.</p></div>
+					<div class="rounded-xl border border-border/70 p-4"><p class="font-semibold">📡 Repetidor</p><p class="mt-1 text-sm text-muted-foreground">Va fijo en un sitio alto, con buena antena y energía estable, y retransmite los mensajes de los demás. Es lo que hace crecer la red.</p></div>
+					<div class="rounded-xl border border-border/70 p-4"><p class="font-semibold">🗂 Room server</p><p class="mt-1 text-sm text-muted-foreground">Una cartelera de mensajes: guarda lo que se publica para que lo lea quien se conecte después.</p></div>
+				</div>
+
+				<h3 class="mb-3 mt-8 font-display text-lg font-semibold">Cómo empezar</h3>
+				<ol class="space-y-2 pl-6 text-sm" style="list-style:decimal">
+					<li><strong>Consigue una placa LoRa de 915 MHz</strong> compatible con MeshCore; el instalador muestra la lista. Una de 868 MHz no sirve aquí.</li>
+					<li><strong>Instala el firmware</strong> desde <a href="https://flasher.meshcore.io/" target="_blank" rel="noopener" class="text-primary hover:underline">flasher.meshcore.io ↗</a>, con Chrome o Edge y la placa conectada por USB. Elige <em>Companion</em> para tu equipo personal.</li>
+					<li><strong>Conecta la app</strong> MeshCore (Android o iOS) por Bluetooth, o usa la versión web en <a href="https://app.meshcore.nz/" target="_blank" rel="noopener" class="text-primary hover:underline">app.meshcore.nz ↗</a>.</li>
+					<li><strong>Pon la configuración de radio</strong> de arriba y envía un anuncio (<em>advert</em>) para que los demás te vean.</li>
+					<li><strong>Para un repetidor o un room server</strong>, instala ese tipo de firmware y configúralo por USB en <a href="https://config.meshcore.io/" target="_blank" rel="noopener" class="text-primary hover:underline">config.meshcore.io ↗</a>.</li>
+				</ol>
+
+				<h3 class="mb-3 mt-8 font-display text-lg font-semibold">Antes de instalar un repetidor</h3>
+				<ul class="list-disc space-y-2 pl-6 text-sm">
+					<li>Revisa la línea de vista con el <a href="<?php echo esc_url( home_url( '/herramientas/terreno/' ) ); ?>" class="text-primary hover:underline">Perfil de Terreno</a>: en 915 MHz un cerro o un edificio de por medio corta el enlace.</li>
+					<li>Mira en el mapa qué repetidores hay cerca: uno nuevo sirve más donde hoy no llega ninguno.</li>
+					<li>Usa una antena exterior de 915 MHz y energía estable (panel solar y batería si el sitio no tiene red).</li>
+				</ul>
+
+				<div class="mt-8 rounded-xl border border-amber-400/40 bg-amber-400/5 p-4 text-sm">
+					<p class="font-semibold text-amber-400">Sobre la banda en Colombia</p>
+					<p class="mt-1 text-muted-foreground">MeshCore trabaja en la banda de 915 MHz, que en muchos países se usa sin licencia para equipos de baja potencia. No encontramos una norma de la ANE que confirme ese uso en Colombia para esta tecnología: consulta la normativa vigente antes de instalar un repetidor.</p>
+				</div>
+
+				<p class="mt-6 text-xs text-muted-foreground">Más información: <a href="https://docs.meshcore.io/" target="_blank" rel="noopener" class="text-primary hover:underline">documentación oficial de MeshCore ↗</a>.</p>
+			</div>
+		</div>
+<?php endif; ?>
 
 
 		<!-- APERTURAS DESDE COLOMBIA -->

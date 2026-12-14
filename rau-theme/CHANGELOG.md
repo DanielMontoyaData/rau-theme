@@ -264,6 +264,19 @@ los detecta todos. Ver `bin/README.md`.
 
 ---
 
+## 19.75.0 — Nueva herramienta: MeshCore en Colombia
+
+- `/herramientas/meshcore/` (categoría Emergencias): qué es MeshCore, el mapa oficial (map.meshcore.io)
+  insertado y centrado en Colombia, la configuración de radio que usa la comunidad colombiana, los tres
+  tipos de equipo, cómo empezar (instalador, app, configuración por USB), qué revisar antes de instalar
+  un repetidor y una nota sobre la banda de 915 MHz en Colombia.
+- La configuración (915,800 MHz · SF10 · BW 250 · CR 5) sale de los datos del mapa el 14 de diciembre de
+  2026: 30 nodos en Colombia (24 repetidores, 6 equipos personales), 27 con esa configuración. Se dejó con
+  su fecha porque el mapa no ofrece un servicio documentado para leerlo desde aquí.
+- CSP: `frame-src` admite https://map.meshcore.io. El asistente del pie responde «¿Qué es MeshCore?».
+
+---
+
 ## 19.74.1 — El conteo de uso ignora a quienes editan el sitio
 
 - `rau/v1/uso` ya no cuenta aperturas de usuarios con `edit_posts`. La revisión semanal automática y las

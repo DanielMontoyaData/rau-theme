@@ -6,7 +6,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'RAU_THEME_VERSION', '19.74.1' );
+define( 'RAU_THEME_VERSION', '19.75.0' );
 
 require get_template_directory() . '/inc/nav-walker.php';
 require get_template_directory() . '/inc/default-logo.php';
@@ -855,6 +855,7 @@ function rau_get_herramientas_tabs() {
 		['id'=>'ics213',     'label'=>'Mensaje formal (ICS-213)',  'cat'=>'Emergencias'],
 		['id'=>'frecemerg',  'label'=>'Frecuencias de Emergencia', 'cat'=>'Emergencias', 'incluye'=>['emergencia']],
 		['id'=>'emergencia', 'label'=>'Emergencia',                'cat'=>'Emergencias', 'oculta'=>true],
+		['id'=>'meshcore',   'label'=>'MeshCore en Colombia',      'cat'=>'Emergencias'],
 		['id'=>'ctcss',      'label'=>'CTCSS / DCS',               'cat'=>'Aprender'],
 		['id'=>'rst',        'label'=>'Reportes RST',              'cat'=>'Aprender', 'oculta'=>true],
 		['id'=>'codigosq',   'label'=>'Código Q, RST y fonético',  'cat'=>'Aprender', 'incluye'=>['rst','fonetico']],
@@ -1591,7 +1592,7 @@ function rau_csp_politica() {
 	return "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://www.youtube.com https://www.googletagmanager.com https://cdn-reach.hostinger.com https://cdnjs.cloudflare.com; "
 		. "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; "
 		. "img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: wss:; worker-src 'self' blob:; "
-		. "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://www.google.com https://dxheat.com https://www.dxheat.com https://embed.windy.com; report-uri " . rest_url( 'rau/v1/csp' );
+		. "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://www.google.com https://dxheat.com https://www.dxheat.com https://embed.windy.com https://map.meshcore.io; report-uri " . rest_url( 'rau/v1/csp' );
 }
 /* Avisos de CSP: se agrupan por directiva y dominio bloqueado; como mucho 60 por IP y hora */
 add_action( 'rest_api_init', function() {
